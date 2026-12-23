@@ -154,7 +154,7 @@ export function ForecastChart({
               精确预测曲线与达成日期已隐藏
             </h4>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              升级 VitalPath Pro，立即解锁你的逐周体重变化轨迹、精确目标达成日期与完整代谢报告。
+              升级 VitalPath Pro，立即解锁您的逐周体重变化轨迹、精确目标达成日期与完整代谢报告。
             </p>
             {onUnlockClick && (
               <button

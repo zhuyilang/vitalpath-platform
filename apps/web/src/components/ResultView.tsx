@@ -43,7 +43,7 @@ export function ResultView({ sessionId }: { sessionId: string }) {
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 403) {
         setForbidden(true);
-        setError('你无权查看该隐私健康评估报告，请通过本人测评会话进入。');
+        setError('您无权查看该隐私健康评估报告，请通过本人测评会话进入。');
       } else {
         setError(
           err instanceof Error ? err.message : '无法加载该会话的测评报告',
@@ -159,7 +159,7 @@ export function ResultView({ sessionId }: { sessionId: string }) {
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
               <div>
                 <strong>欢迎加入 VitalPath Pro！</strong>
-                你的完整专属代谢报告、逐周预测曲线与每周行动计划已全部解锁。
+                您的完整专属代谢报告、逐周预测曲线与每周行动计划已全部解锁。
               </div>
             </div>
           </div>

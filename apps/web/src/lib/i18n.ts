@@ -75,13 +75,13 @@ export function translateWarningZh(warning: string): string {
     return '预计达成周期超过 104 周，系统已按最稳妥的 2 年规划窗口进行展示。';
   }
   if (warning.includes('18.5')) {
-    return '你的目标体重对应的 BMI 略低于标准健康下限（18.5），建议结合专业营养师意见适度调整目标。';
+    return '您的目标体重对应的 BMI 略低于标准健康下限（18.5），建议结合专业营养师意见适度调整目标。';
   }
   if (warning.includes('BUILD_MUSCLE')) {
-    return '你选择了增肌目标，但目标体重显著低于当前体重，系统已优先安排减脂重塑节奏。';
+    return '您选择了增肌目标，但目标体重显著低于当前体重，系统已优先安排减脂重塑节奏。';
   }
   if (warning.includes('sustainable daily movement')) {
-    return '你的基础消耗已接近安全热量底线，建议主要通过温和日常活动量提升来稳步推进目标。';
+    return '您的基础消耗已接近安全热量底线，建议主要通过温和日常活动量提升来稳步推进目标。';
   }
   return warning;
 }

@@ -85,6 +85,7 @@ export function QuizFunnel() {
     'MODERATE',
   );
   const [email, setEmail] = useState<string>('');
+  const [lifestyleHydrated, setLifestyleHydrated] = useState(false);
 
   const isBusy = saving || transitionText !== null || screen === 'calculating';
 
@@ -94,6 +95,24 @@ export function QuizFunnel() {
         router.replace('/result');
         return;
       }
+
+      // 优先恢复用户离开前停留的有效页面（例如返回首页前正在编辑的某一步）
+      try {
+        const savedScreen = window.localStorage.getItem(
+          `vitalpath_last_screen_${s.sessionId}`,
+        ) as FunnelScreen | null;
+        if (
+          savedScreen &&
+          SCREEN_ORDER.includes(savedScreen) &&
+          s.completedSteps.length > 0
+        ) {
+          setScreen(savedScreen);
+          return;
+        }
+      } catch {
+        // ignore storage errors
+      }
+
       if (s.nextStep === 'gender') setScreen('gender');
       else if (s.nextStep === 'goal') setScreen('goal');
       else if (s.nextStep === 'body_metrics') setScreen('body_metrics');
@@ -103,6 +122,32 @@ export function QuizFunnel() {
     },
     [router],
   );
+
+  // 实时记住当前所在步骤（便于返回首页后再点继续测评精准回到原位）
+  useEffect(() => {
+    if (!session?.sessionId || loading || screen === 'calculating') return;
+    try {
+      window.localStorage.setItem(
+        `vitalpath_last_screen_${session.sessionId}`,
+        screen,
+      );
+    } catch {
+      // ignore
+    }
+  }, [session?.sessionId, screen, loading]);
+
+  // 实时保存第 5 步草稿（睡眠/压力/邮箱）
+  useEffect(() => {
+    if (!session?.sessionId || !lifestyleHydrated) return;
+    try {
+      window.localStorage.setItem(
+        `vitalpath_draft_lifestyle_${session.sessionId}`,
+        JSON.stringify({ sleepHours, stressLevel, email }),
+      );
+    } catch {
+      // ignore
+    }
+  }, [session?.sessionId, lifestyleHydrated, sleepHours, stressLevel, email]);
 
   useEffect(() => {
     let active = true;
@@ -164,6 +209,46 @@ export function QuizFunnel() {
 
         if (!active) return;
         setSession(current);
+
+        // 回填第 5 步服务端数据或本地草稿
+        const meta = (current.answers.extraMetadata || {}) as Record<
+          string,
+          unknown
+        >;
+        if (meta.sleepHours !== undefined) {
+          setSleepHours(String(meta.sleepHours));
+        }
+        if (
+          meta.stressLevel === 'LOW' ||
+          meta.stressLevel === 'MODERATE' ||
+          meta.stressLevel === 'HIGH'
+        ) {
+          setStressLevel(meta.stressLevel);
+        }
+        if (current.email) {
+          setEmail(current.email);
+        }
+        try {
+          const rawDraft = window.localStorage.getItem(
+            `vitalpath_draft_lifestyle_${current.sessionId}`,
+          );
+          if (rawDraft) {
+            const draft = JSON.parse(rawDraft) as Record<string, string>;
+            if (draft.sleepHours) setSleepHours(draft.sleepHours);
+            if (
+              draft.stressLevel === 'LOW' ||
+              draft.stressLevel === 'MODERATE' ||
+              draft.stressLevel === 'HIGH'
+            ) {
+              setStressLevel(draft.stressLevel);
+            }
+            if (typeof draft.email === 'string') setEmail(draft.email);
+          }
+        } catch {
+          // ignore
+        }
+        setLifestyleHydrated(true);
+
         hydrateScreenFromSession(current);
       } catch (err) {
         if (!active) return;
@@ -188,7 +273,7 @@ export function QuizFunnel() {
     payload: Record<string, unknown>,
     nextScreen: FunnelScreen,
     selectedId?: string,
-    loadingLabel = '正在保存你的选择并进入下一步...',
+    loadingLabel = '正在保存您的选择并进入下一步...',
   ) => {
     if (!session || isBusy) return;
     setSaving(true);
@@ -207,7 +292,7 @@ export function QuizFunnel() {
         const refreshed = await getSession(session.sessionId);
         setSession(refreshed);
         setError(
-          '检测到你在其他标签页更新了测评进度，已自动同步最新版本，请重新提交本步。',
+          '检测到您在其他标签页更新了测评进度，已自动同步最新版本，请重新提交本步。',
         );
       } else {
         setError(err instanceof Error ? err.message : '保存当前步骤失败');
@@ -236,7 +321,7 @@ export function QuizFunnel() {
     if (!session || isBusy) return;
     setSaving(true);
     setPendingOption(saveLifestyleFirst ? 'submit' : 'skip');
-    setTransitionText('正在生成你的专属健康评估报告...');
+    setTransitionText('正在生成您的专属健康评估报告...');
     setError(null);
     try {
       let latest = session;
@@ -314,7 +399,7 @@ export function QuizFunnel() {
       <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 text-center">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
         <p className="mt-4 text-sm font-medium text-slate-600">
-          正在加载你的测评进度...
+          正在加载您的测评进度...
         </p>
         <Link
           href="/"
@@ -400,7 +485,7 @@ export function QuizFunnel() {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>
-              <strong>欢迎回来！</strong>已自动恢复你上次填写的进度（已保存{' '}
+              <strong>欢迎回来！</strong>已自动恢复您上次填写的进度（已保存{' '}
               {session.completedSteps.length} 个步骤）。
             </span>
           </div>
@@ -431,10 +516,10 @@ export function QuizFunnel() {
                 第 1 步 / 共 5 步 · 代谢基准
               </p>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                请选择你的生理特征
+                请选择您的生理特征
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                仅用于 Mifflin-St Jeor 临床基础代谢率公式，帮助你精准计算安全每日热量目标。
+                仅用于 Mifflin-St Jeor 临床基础代谢率公式，帮助您精准计算安全每日热量目标。
               </p>
             </div>
 
@@ -509,10 +594,10 @@ export function QuizFunnel() {
                 第 2 步 / 共 5 步 · 核心目标
               </p>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                你现阶段最想实现的目标是什么？
+                您现阶段最想实现的目标是什么？
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                系统将根据你的核心目标自动调整热量差、蛋白质比例与每周运动节奏。
+                系统将根据您的核心目标自动调整热量差、蛋白质比例与每周运动节奏。
               </p>
             </div>
 
@@ -560,7 +645,7 @@ export function QuizFunnel() {
                         { goal: opt.value },
                         'interstitial',
                         opt.value,
-                        '正在保存你的目标并匹配专属节奏...',
+                        '正在保存您的目标并匹配专属节奏...',
                       )
                     }
                     className={`flex items-center gap-4 rounded-2xl border p-5 text-left transition-colors transition-transform duration-150 active:scale-[0.98] ${
@@ -602,7 +687,7 @@ export function QuizFunnel() {
               84% 的用户能够稳定坚持超过第 4 周
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              不同于简单粗暴的节食计算器，VitalPath 会自动守住你的安全代谢底线，结合你的真实身体数据与作息节奏，为你推演可落地的逐周体重预测曲线。
+              不同于简单粗暴的节食计算器，VitalPath 会自动守住您的安全代谢底线，结合您的真实身体数据与作息节奏，为您推演可落地的逐周体重预测曲线。
             </p>
             <div className="mt-6 grid grid-cols-3 gap-3 rounded-2xl bg-slate-50 p-4 text-center">
               <div>
@@ -652,14 +737,15 @@ export function QuizFunnel() {
                 第 3 步 / 共 5 步 · 身体数据
               </p>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                填写你当前的体征与目标体重
+                填写您当前的体征与目标体重
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                结合你的真实体征数据，为你制定科学、安全且可持续的阶段目标。
+                结合您的真实体征数据，为您制定科学、安全且可持续的阶段目标。
               </p>
             </div>
 
             <BodyMetricsStep
+              sessionId={session?.sessionId ?? null}
               initialAge={session?.answers.age ?? null}
               initialHeightCm={session?.answers.heightCm ?? null}
               initialWeightKg={session?.answers.weightKg ?? null}
@@ -687,7 +773,7 @@ export function QuizFunnel() {
                 第 4 步 / 共 5 步 · 运动频率
               </p>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                你平时每周的运动频率大概是多少？
+                您平时每周的运动频率大概是多少？
               </h1>
               <p className="mt-2 text-sm text-slate-600">
                 请按实际情况选择——高估活动量会导致推荐热量偏高，影响预测准确度。
@@ -776,10 +862,10 @@ export function QuizFunnel() {
                 第 5 步 / 共 5 步 · 作息微调（可选）
               </p>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                马上完成！补充你的睡眠与恢复状态
+                马上完成！补充您的睡眠与恢复状态
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                这些可选信息将帮助你获得更贴合日常作息的恢复建议。
+                这些可选信息将帮助您获得更贴合日常作息的恢复建议。
               </p>
             </div>
 
@@ -871,7 +957,7 @@ export function QuizFunnel() {
 
             <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              你的填写进度已加密自动保存，中途退出随时回来都能继续。
+              您的填写进度已加密自动保存，中途退出随时回来都能继续。
             </p>
           </div>
         )}
@@ -882,7 +968,7 @@ export function QuizFunnel() {
         <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
           <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
           <h2 className="mt-6 text-xl font-bold text-slate-900">
-            正在为你量身生成专属代谢与体态报告...
+            正在为您量身生成专属代谢与体态报告...
           </h2>
           <p className="mt-2 text-sm text-slate-500">
             正在计算 BMI、Mifflin-St Jeor 基础代谢与总消耗、安全热量摄入及目标达成预测曲线。

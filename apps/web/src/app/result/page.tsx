@@ -19,7 +19,7 @@ export default function PrivateResultPage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
-        <p className="mt-4 text-sm text-slate-600">正在加载你的健康评估报告...</p>
+        <p className="mt-4 text-sm text-slate-600">正在加载您的健康评估报告...</p>
       </main>
     );
   }
@@ -29,10 +29,10 @@ export default function PrivateResultPage() {
       <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
           <h1 className="text-xl font-bold text-slate-900">
-            尚未找到你的测评报告
+            尚未找到您的测评报告
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            完成 60 秒健康测评后，即可查看专属于你的代谢与体态报告。
+            完成 60 秒健康测评后，即可查看专属于您的代谢与体态报告。
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link

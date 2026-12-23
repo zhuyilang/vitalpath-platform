@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import {
   Activity,
-  ArrowRight,
   CalendarCheck,
   CheckCircle2,
   ShieldCheck,
   Sparkles,
   Target,
 } from 'lucide-react';
+import { HomeQuizEntry } from '@/components/HomeQuizEntry';
 
 export default function HomePage() {
   return (
@@ -25,7 +25,7 @@ export default function HomePage() {
         <div className="flex items-center gap-3 text-xs font-semibold">
           <Link
             href="/quiz"
-            className="rounded-full bg-slate-900 px-4 py-2 text-white transition hover:bg-slate-800"
+            className="rounded-full bg-slate-900 px-4 py-2 text-white transition-colors transition-transform duration-150 hover:bg-slate-800 active:scale-[0.98]"
           >
             继续上次测评
           </Link>
@@ -40,36 +40,16 @@ export default function HomePage() {
         </div>
 
         <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-          用贴合你自身代谢节律的方案，{' '}
+          用贴合您自身代谢节律的方案，{' '}
           <span className="text-emerald-600">科学塑造理想体态</span>
         </h1>
 
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-          只需回答几个简单问题，立即获得专属于你的 BMI 分析、安全每日热量目标与理想体重预测周期。填写进度自动保存，随时回来都能继续。
+          只需回答几个简单问题，立即获得专属于您的 BMI 分析、安全每日热量目标与理想体重预测周期。填写进度自动保存，随时回来都能继续。
         </p>
 
-        {/* 性别直达卡片 */}
-        <div className="mx-auto mt-9 max-w-xl">
-          <p className="mb-3 text-xs font-semibold tracking-wider text-slate-500">
-            选择你的生理特征，立即开启免费测评
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { label: '女性', gender: 'FEMALE' },
-              { label: '男性', gender: 'MALE' },
-              { label: '其他 / 均衡基准', gender: 'NON_BINARY' },
-            ].map((item) => (
-              <Link
-                key={item.gender}
-                href={`/quiz?new=1&gender=${item.gender}`}
-                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left font-bold text-slate-900 shadow-sm transition-colors transition-transform duration-150 hover:border-emerald-500 hover:bg-emerald-50/50 hover:shadow-md active:scale-[0.98]"
-              >
-                <span>{item.label}</span>
-                <ArrowRight className="h-4 w-4 text-emerald-600 transition group-hover:translate-x-1" />
-              </Link>
-            ))}
-          </div>
-        </div>
+        {/* 智能续填提示 + 性别直达卡片 */}
+        <HomeQuizEntry />
 
         <div className="mx-auto mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs font-medium text-slate-500">
           <span className="flex items-center gap-1.5">
@@ -95,7 +75,7 @@ export default function HomePage() {
               科学 · 可持续 · 不节食
             </p>
             <h2 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
-              3 步定制你的专属体态与饮食计划
+              3 步定制您的专属体态与饮食计划
             </h2>
           </div>
 
@@ -120,7 +100,7 @@ export default function HomePage() {
                 2. 安全热量与营养配比
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                严格守住健康代谢底线，为你定制蛋白质、碳水、优质脂肪与每日饮水目标。
+                严格守住健康代谢底线，为您定制蛋白质、碳水、优质脂肪与每日饮水目标。
               </p>
             </div>
 

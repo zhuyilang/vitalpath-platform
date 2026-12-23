@@ -81,10 +81,10 @@ export function PaywallCard({
           VitalPath Pro 专属定制蓝图
         </div>
         <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-          解锁你的完整个性化健康评估报告
+          解锁您的完整个性化健康评估报告
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-          升级 VitalPath Pro，立即查看精确目标达成日期、逐周体重变化预测曲线、每日蛋白质/碳水/脂肪克数配比，以及为你量身定制的每周训练与恢复行动方案。
+          升级 VitalPath Pro，立即查看精确目标达成日期、逐周体重变化预测曲线、每日蛋白质/碳水/脂肪克数配比，以及为您量身定制的每周训练与恢复行动方案。
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">

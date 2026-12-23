@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, Ruler, Scale } from 'lucide-react';
 import type { FitnessGoal } from '@/lib/types';
 
 interface BodyMetricsStepProps {
+  sessionId: string | null;
   initialAge: number | null;
   initialHeightCm: number | null;
   initialWeightKg: number | null;
@@ -21,6 +22,7 @@ interface BodyMetricsStepProps {
 }
 
 export function BodyMetricsStep({
+  sessionId,
   initialAge,
   initialHeightCm,
   initialWeightKg,
@@ -29,6 +31,8 @@ export function BodyMetricsStep({
   submitting,
   onSubmit,
 }: BodyMetricsStepProps) {
+  const draftKey = sessionId ? `vitalpath_draft_metrics_${sessionId}` : null;
+  const [hydrated, setHydrated] = useState(false);
   const [unit, setUnit] = useState<'metric' | 'imperial'>('metric');
   const [age, setAge] = useState<string>(String(initialAge ?? 28));
   const [heightCm, setHeightCm] = useState<string>(
@@ -50,6 +54,69 @@ export function BodyMetricsStep({
   const [weightLbs, setWeightLbs] = useState<string>('150');
   const [targetLbs, setTargetLbs] = useState<string>('132');
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // 恢复未提交的本地草稿（防止填写中途点返回首页后丢失输入）
+  useEffect(() => {
+    if (!draftKey) {
+      setHydrated(true);
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (raw) {
+        const draft = JSON.parse(raw) as Record<string, string>;
+        if (draft.unit === 'metric' || draft.unit === 'imperial')
+          setUnit(draft.unit);
+        if (draft.age) setAge(draft.age);
+        if (draft.heightCm) setHeightCm(draft.heightCm);
+        if (draft.weightKg) setWeightKg(draft.weightKg);
+        if (draft.targetWeightKg) setTargetWeightKg(draft.targetWeightKg);
+        if (draft.feet) setFeet(draft.feet);
+        if (draft.inches) setInches(draft.inches);
+        if (draft.weightLbs) setWeightLbs(draft.weightLbs);
+        if (draft.targetLbs) setTargetLbs(draft.targetLbs);
+      }
+    } catch {
+      // ignore corrupted draft
+    } finally {
+      setHydrated(true);
+    }
+  }, [draftKey]);
+
+  // 实时保存草稿到本地
+  useEffect(() => {
+    if (!draftKey || !hydrated) return;
+    try {
+      window.localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          unit,
+          age,
+          heightCm,
+          weightKg,
+          targetWeightKg,
+          feet,
+          inches,
+          weightLbs,
+          targetLbs,
+        }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    draftKey,
+    hydrated,
+    unit,
+    age,
+    heightCm,
+    weightKg,
+    targetWeightKg,
+    feet,
+    inches,
+    weightLbs,
+    targetLbs,
+  ]);
 
   const switchUnit = (nextUnit: 'metric' | 'imperial') => {
     if (submitting || nextUnit === unit) return;
@@ -129,7 +196,7 @@ export function BodyMetricsStep({
       canonical.targetWeightKg > canonical.weightKg + 0.5
     ) {
       setLocalError(
-        '你选择的目标是「科学减脂」，目标体重应低于或等于当前体重。',
+        '您选择的目标是「科学减脂」，目标体重应低于或等于当前体重。',
       );
       return;
     }
