@@ -276,7 +276,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-### 自动化测试覆盖矩阵（实测 5 个套件 / 43 条用例全部通过）
+### 自动化测试覆盖矩阵（实测 5 个套件 / 45 条用例全部通过）
 
 实测 V8 代码覆盖率（`pnpm test:coverage`）：**整体 89.18% 行覆盖 / 100% 函数覆盖**（核心算法 `94.97%`、脱敏呈现 `98.68%`、支付服务 `96.24%`、订阅服务 `94.18%`）。
 
@@ -285,12 +285,12 @@ pnpm dev
 | `test/unit/health-calculator.service.spec.ts` (25) | 减脂/增肌/维持正常路径；男女及 Non-Binary Mifflin-St Jeor 公式；安全热量底线钳位（女性 >=1200kcal）；超长周期 104 周封顶；边界极值（14/100 岁、100/250cm、30/300kg）；负数/零/小数年龄/`NaN`/`Infinity`/缺枚举/危险目标 BMI (<16.5)/减脂目标体重大于当前体重 | 证明核心评估算法不仅算得准，还能兜住极端生理数据与不合理目标，不会算出负热量、除以零或误导性危险建议 |
 | `test/unit/result-presenter.service.spec.ts` (4) | `FREE` / `EXPIRED` / `CANCELED` 脱敏视图 vs `ACTIVE` 完整视图，断言序列化后的 JSON 文本与对象键名绝对不包含受保护字段 | 防止后端因对象浅拷贝或字段漏删导致付费数据在 Network 面板泄露 |
 | `test/integration/assessment-funnel.spec.ts` (5) | 分步持久化与模拟关页恢复（`anonymousToken` + `GET`）；完全乱序提交步骤；重复提交与修改旧答案（`revision` 递增）；并发乐观锁冲突（同 `expectedVersion` 必一成一 `409 VERSION_CONFLICT`）；无版本号多步骤并发写入零丢失；未填完步骤触发计算返回 `422` 并列出缺失步骤 | 验证真实 PostgreSQL 事务、外键、唯一索引与并发控制下的数据一致性 |
-| `test/integration/subscription-and-payment.spec.ts` (3) | 完整端到端流程：FREE 态查结果（含伪造 Header/Query 绕过尝试）-> `POST /api/v1/pay` -> 重复回调幂等校验（库内仅 1 条流水）-> ACTIVE 态查结果解锁完整曲线；`POST /pay` 别名验证；订阅过期后自动实时降级为 `EXPIRED` 并重新上锁 | 完整闭环验证权限拦截、防伪造、支付幂等、过期回收与前后差异化返回 |
+| `test/integration/subscription-and-payment.spec.ts` (5) | 完整端到端流程：FREE 态查结果（含伪造 Header/Query 绕过尝试）-> 带 HMAC 签名的 `POST /api/v1/pay` -> 重复回调幂等校验（库内仅 1 条流水）-> ACTIVE 态查结果解锁完整曲线；`POST /pay` 别名验证；订阅过期后自动实时降级为 `EXPIRED` 并重新上锁；无签名 / 伪造签名 / 篡改金额 / 过期时间戳的 `/pay` 调用一律 `401` 拦截；跨用户 IDOR 越权访问他人已支付会话（含伪造 `vp_owner` Cookie）一律 `403` 拦截 | 完整闭环验证权限拦截、防水平越权（IDOR）、支付回调 HMAC 防伪与幂等、过期回收与前后差异化返回 |
 | `test/integration/validation-and-security.spec.ts` (6) | SQL 注入字符串、XSS 脚本、数字字符串注入（`"28"`）、负数/越界值、顶层及 step 内部未知字段提权尝试（注入 `subscriptionStatus: "ACTIVE"`）、未知 sessionId / 未计算结果 `404`、健康检查探活 | 证明全局 `ValidationPipe` + 字段白名单 + 参数化 ORM 能挡住常见非法注入与越界输入 |
 
 ### 暂未覆盖的场景与原因说明
 
-1. **真实第三方支付网关（Stripe/Apple Pay）Webhook 签名验签与异步对账**：本题要求模拟 `/pay` 回调闭环，已实现核心的 `idempotencyKey` 幂等与事务状态机，后续接入真实 Stripe 只需在 Controller 前增加 HMAC 签名校验 Guard。
+1. **真实第三方支付商户清结算与异步对账**：本题要求模拟 `/pay` 回调闭环，现已内置生产级的 **HMAC-SHA256 回调签名验签 + ±5 分钟时间戳防重放 + `idempotencyKey` 幂等事务状态机**，后续切换微信支付/支付宝/Stripe 只需替换对应平台的验签公钥即可。
 2. **Playwright 浏览器级 UI E2E 自动化与视觉回归**：2 天冲刺优先把时间投入到后端数据一致性、真实 PostgreSQL 集成测试与 API 边界覆盖上（题目核心加权项）；前端已通过严格 TypeScript 类型检查与 Next.js 生产构建验证。
 3. **高并发压测（k6 / Artillery）与分布式 Redis 限流**：单实例 PostgreSQL 乐观锁与事务隔离已通过并发集成测试验证，生产大规模流量场景下再补充连接池（PgBouncer）与分布式限流中间件。
 
