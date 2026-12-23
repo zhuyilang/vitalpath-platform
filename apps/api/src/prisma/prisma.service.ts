@@ -29,7 +29,12 @@ export class PrismaService
   async onModuleInit(): Promise<void> {
     await this.$connect();
 
-    if (process.env.USE_PGLITE === 'true' && process.env.NODE_ENV !== 'test') {
+    const shouldAutoSeed =
+      (process.env.USE_PGLITE === 'true' ||
+        process.env.AUTO_SEED_DEMO === 'true') &&
+      process.env.NODE_ENV !== 'test';
+
+    if (shouldAutoSeed) {
       const existing = await this.assessmentSession.findUnique({
         where: { id: 'demo-paid-session-001' },
         select: { id: true },
@@ -37,7 +42,7 @@ export class PrismaService
       if (!existing) {
         await seedDemoSessions(this);
         this.logger.log(
-          'Seeded demo sessions into local PGlite: demo-paid-session-001 (ACTIVE) & demo-free-session-001 (FREE)',
+          'Seeded demo sessions: demo-paid-session-001 (ACTIVE) & demo-free-session-001 (FREE)',
         );
       }
     }
