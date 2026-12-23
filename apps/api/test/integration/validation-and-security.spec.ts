@@ -1,10 +1,12 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { signPaymentPayload } from '../../src/common/security/security.util';
 import { createTestApp, TestContext } from '../helpers/test-db';
 
 describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
   let ctx: TestContext;
   let sessionId: string;
+  let token: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -17,6 +19,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
       .send({})
       .expect(201);
     sessionId = res.body.data.sessionId;
+    token = res.body.data.anonymousToken;
   });
 
   afterAll(async () => {
@@ -26,16 +29,27 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
   it('blocks SQL injection payloads safely and keeps DB intact', async () => {
     await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/gender`)
+      .set('x-anonymous-token', token)
       .send({ payload: { gender: "FEMALE'; DROP TABLE users;--" } })
       .expect(400);
 
     await request(ctx.app.getHttpServer())
       .get("/api/v1/assessments/sessions/' OR 1=1--")
+      .set('x-anonymous-token', token)
       .expect(404);
 
+    const sqliSessionId = "'; DROP TABLE subscriptions;--";
+    const ts = String(Date.now());
     await request(ctx.app.getHttpServer())
       .post('/api/v1/pay')
-      .send({ sessionId: "'; DROP TABLE subscriptions;--" })
+      .set({
+        'X-Payment-Timestamp': ts,
+        'X-Payment-Signature': signPaymentPayload({
+          timestamp: ts,
+          sessionId: sqliSessionId,
+        }),
+      })
+      .send({ sessionId: sqliSessionId })
       .expect(404);
 
     // Verify DB is completely intact
@@ -59,6 +73,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
     for (const payload of invalidPayloads) {
       const res = await request(ctx.app.getHttpServer())
         .patch(`/api/v1/assessments/sessions/${sessionId}/steps/body_metrics`)
+        .set('x-anonymous-token', token)
         .send({ payload })
         .expect(400);
       expect(res.body.success).toBe(false);
@@ -69,6 +84,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
     // Top-level unknown field rejected by ValidationPipe(forbidNonWhitelisted)
     await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/gender`)
+      .set('x-anonymous-token', token)
       .send({
         payload: { gender: 'FEMALE' },
         subscriptionStatus: 'ACTIVE',
@@ -78,6 +94,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
     // Step payload unknown field rejected by allow-list guard
     const stepRes = await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/gender`)
+      .set('x-anonymous-token', token)
       .send({
         payload: { gender: 'FEMALE', subscriptionStatus: 'ACTIVE' },
       })
@@ -88,6 +105,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
   it('rejects XSS payloads in lifestyle free-text fields and malformed email', async () => {
     await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/lifestyle`)
+      .set('x-anonymous-token', token)
       .send({
         payload: { dietaryPreference: '<script>alert(1)</script>' },
       })
@@ -95,6 +113,7 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
 
     await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/lifestyle`)
+      .set('x-anonymous-token', token)
       .send({
         payload: { email: 'not-an-email' },
       })
@@ -104,16 +123,19 @@ describe('Input Validation, Bounds & Injection Defense (Integration)', () => {
   it('returns structured 404 when fetching result before calculation or for unknown session', async () => {
     const notReady = await request(ctx.app.getHttpServer())
       .get(`/api/v1/assessments/sessions/${sessionId}/result`)
+      .set('x-anonymous-token', token)
       .expect(404);
     expect(notReady.body.error.code).toBe('RESULT_NOT_READY');
 
     const unknown = await request(ctx.app.getHttpServer())
       .get('/api/v1/assessments/sessions/non-existent-session-xyz')
+      .set('x-anonymous-token', token)
       .expect(404);
     expect(unknown.body.error.code).toBe('SESSION_NOT_FOUND');
 
     const invalidStep = await request(ctx.app.getHttpServer())
       .patch(`/api/v1/assessments/sessions/${sessionId}/steps/hack_step`)
+      .set('x-anonymous-token', token)
       .send({ payload: {} })
       .expect(400);
     expect(invalidStep.body.error.code).toBe('INVALID_STEP_KEY');

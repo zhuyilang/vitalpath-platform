@@ -8,9 +8,16 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+import {
+  OWNER_COOKIE_NAME,
+  signOwnerCookieValue,
+} from '../common/security/security.util';
+import { SessionOwnershipGuard } from '../subscription/guards/session-ownership.guard';
 import {
   RequestWithSubscription,
   SubscriptionContextGuard,
@@ -27,16 +34,28 @@ export class AssessmentController {
   @Post()
   @ApiOperation({
     summary:
-      'Create a new assessment session (or resume latest IN_PROGRESS session by anonymousToken)',
+      'Create a new assessment session (or resume latest IN_PROGRESS session) and issue a signed HttpOnly ownership cookie',
   })
-  async createOrResume(@Body() dto: CreateSessionDto) {
-    return this.assessmentService.createOrResumeSession(dto);
+  async createOrResume(
+    @Body() dto: CreateSessionDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.assessmentService.createOrResumeSession(dto);
+    res.cookie(OWNER_COOKIE_NAME, signOwnerCookieValue(session.userId), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+    return session;
   }
 
   @Get(':sessionId')
+  @UseGuards(SessionOwnershipGuard)
   @ApiOperation({
     summary:
-      'Recover saved progress, answers, version, and subscription status for a session',
+      'Recover saved progress, answers, version, and subscription status for an owned session',
   })
   @ApiParam({ name: 'sessionId', example: 'demo-free-session-001' })
   async getSession(@Param('sessionId') sessionId: string) {
@@ -44,9 +63,10 @@ export class AssessmentController {
   }
 
   @Patch(':sessionId/steps/:stepKey')
+  @UseGuards(SessionOwnershipGuard)
   @ApiOperation({
     summary:
-      'Incrementally save a single quiz step with strict validation and optional optimistic locking',
+      'Incrementally save a single quiz step with strict validation, ownership check, and optional optimistic locking',
   })
   @ApiParam({ name: 'sessionId', example: 'demo-free-session-001' })
   @ApiParam({
@@ -68,6 +88,7 @@ export class AssessmentController {
   }
 
   @Post(':sessionId/calculate')
+  @UseGuards(SessionOwnershipGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -79,10 +100,10 @@ export class AssessmentController {
   }
 
   @Get(':sessionId/result')
-  @UseGuards(SubscriptionContextGuard)
+  @UseGuards(SessionOwnershipGuard, SubscriptionContextGuard)
   @ApiOperation({
     summary:
-      'Fetch subscription-gated assessment result (FREE: redacted teaser; ACTIVE: full forecast curve & plan)',
+      'Fetch ownership-verified & subscription-gated assessment result (FREE: redacted teaser; ACTIVE: full forecast curve & plan)',
   })
   @ApiParam({ name: 'sessionId', example: 'demo-paid-session-001' })
   async getResult(

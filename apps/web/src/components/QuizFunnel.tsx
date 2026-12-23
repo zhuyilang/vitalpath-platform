@@ -89,7 +89,7 @@ export function QuizFunnel() {
   const hydrateScreenFromSession = useCallback(
     (s: SessionState) => {
       if (s.status === 'COMPLETED' && s.hasResult) {
-        router.replace(`/result/${s.sessionId}`);
+        router.replace('/result');
         return;
       }
       if (s.nextStep === 'gender') setScreen('gender');
@@ -258,7 +258,7 @@ export function QuizFunnel() {
         calculateAssessment(latest.sessionId),
         minDelay(450),
       ]);
-      router.push(`/result/${latest.sessionId}`);
+      router.push('/result');
     } catch (err) {
       setScreen('lifestyle');
       setError(

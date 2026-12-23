@@ -195,39 +195,52 @@ Postman 集合文件位于：[docs/postman_collection.json](./docs/postman_colle
 ```bash
 # 线上公网地址（本地调试可改为 http://localhost:4000）
 BASE_URL="https://vitalpath-platform-web.netlify.app"
+ANON_TOKEN="anon_curl_demo_001"
+WEBHOOK_SECRET="vitalpath-sandbox-webhook-secret-change-in-prod"
 
-# 1. 创建会话
+# 1. 创建会话（服务端签发 HttpOnly vp_owner 归属 Cookie，并绑定 x-anonymous-token 防 IDOR）
 SESSION_ID=$(curl -s -X POST "$BASE_URL/api/v1/assessments/sessions" \
   -H "Content-Type: application/json" \
-  -d '{"anonymousToken":"anon_curl_demo_001"}' | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.data.sessionId)")
+  -d "{\"anonymousToken\":\"$ANON_TOKEN\"}" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.data.sessionId)")
 
-# 2. 分步保存（4 个必填步骤）
+# 2. 分步保存（4 个必填步骤，携带 x-anonymous-token 校验归属权）
 curl -s -X PATCH "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/steps/gender" \
-  -H "Content-Type: application/json" -d '{"payload":{"gender":"FEMALE"}}'
+  -H "Content-Type: application/json" -H "x-anonymous-token: $ANON_TOKEN" \
+  -d '{"payload":{"gender":"FEMALE"}}'
 
 curl -s -X PATCH "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/steps/goal" \
-  -H "Content-Type: application/json" -d '{"payload":{"goal":"LOSE_WEIGHT"}}'
+  -H "Content-Type: application/json" -H "x-anonymous-token: $ANON_TOKEN" \
+  -d '{"payload":{"goal":"LOSE_WEIGHT"}}'
 
 curl -s -X PATCH "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/steps/body_metrics" \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "x-anonymous-token: $ANON_TOKEN" \
   -d '{"payload":{"age":28,"heightCm":165,"weightKg":68,"targetWeightKg":58}}'
 
 curl -s -X PATCH "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/steps/exercise_frequency" \
-  -H "Content-Type: application/json" -d '{"payload":{"exerciseFrequency":"MODERATE"}}'
+  -H "Content-Type: application/json" -H "x-anonymous-token: $ANON_TOKEN" \
+  -d '{"payload":{"exerciseFrequency":"MODERATE"}}'
 
 # 3. 触发服务端算法计算
-curl -s -X POST "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/calculate"
+curl -s -X POST "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/calculate" \
+  -H "x-anonymous-token: $ANON_TOKEN"
 
 # 4. 付费前查询结果（isLocked: true，无 forecastCurve / macroPlan / targetDate）
-curl -s "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/result"
+curl -s "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/result" \
+  -H "x-anonymous-token: $ANON_TOKEN"
 
-# 5. 触发模拟支付回调 /pay（可重放，带幂等键）
+# 5. 触发带 HMAC-SHA256 签名的模拟支付回调 /api/v1/pay（无签名或篡改参数将被 401 拒绝）
+TS=$(node -e "console.log(Date.now())")
+IDEM="curl_pay_$SESSION_ID"
+SIG=$(node -e "const c=require('crypto');console.log(c.createHmac('sha256','$WEBHOOK_SECRET').update('$TS.$SESSION_ID.quarterly_pro..$IDEM').digest('hex'))")
 curl -s -X POST "$BASE_URL/api/v1/pay" \
   -H "Content-Type: application/json" \
-  -d "{\"sessionId\":\"$SESSION_ID\",\"planCode\":\"quarterly_pro\",\"idempotencyKey\":\"curl_pay_$SESSION_ID\"}"
+  -H "X-Payment-Timestamp: $TS" \
+  -H "X-Payment-Signature: $SIG" \
+  -d "{\"sessionId\":\"$SESSION_ID\",\"planCode\":\"quarterly_pro\",\"idempotencyKey\":\"$IDEM\"}"
 
 # 6. 付费后再次查询结果（isLocked: false，解锁完整 forecastCurve、macroPlan、actionPlan、targetDate）
-curl -s "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/result"
+curl -s "$BASE_URL/api/v1/assessments/sessions/$SESSION_ID/result" \
+  -H "x-anonymous-token: $ANON_TOKEN"
 
 # 7. 直接对比预置的已支付 vs 未支付 Session
 curl -s "$BASE_URL/api/v1/assessments/sessions/demo-free-session-001/result"

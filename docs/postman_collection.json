@@ -1,14 +1,17 @@
 {
   "info": {
     "name": "VitalPath Health Assessment API",
-    "_postman_id": "vitalpath-challenge-collection-v1",
-    "description": "End-to-end replayable API collection for the VitalPath Health Assessment Funnel, Server-side Calculation, Subscription Redaction, and Simulated /pay Callback.",
+    "_postman_id": "vitalpath-challenge-collection-v2",
+    "description": "End-to-end replayable API collection with session ownership header (x-anonymous-token) and automatic HMAC-SHA256 payment webhook signing.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "https://vitalpath-platform-web.netlify.app" },
     { "key": "sessionId", "value": "" },
-    { "key": "anonymousToken", "value": "anon_postman_demo_001" }
+    { "key": "anonymousToken", "value": "anon_postman_demo_001" },
+    { "key": "webhookSecret", "value": "vitalpath-sandbox-webhook-secret-change-in-prod" },
+    { "key": "payTimestamp", "value": "" },
+    { "key": "paySignature", "value": "" }
   ],
   "item": [
     {
@@ -48,7 +51,10 @@
       "name": "3. Save Step 1 — Gender",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-anonymous-token", "value": "{{anonymousToken}}" }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"payload\": { \"gender\": \"FEMALE\" }\n}"
@@ -60,7 +66,10 @@
       "name": "4. Save Step 2 — Goal",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-anonymous-token", "value": "{{anonymousToken}}" }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"payload\": { \"goal\": \"LOSE_WEIGHT\" }\n}"
@@ -72,7 +81,10 @@
       "name": "5. Save Step 3 — Body Metrics",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-anonymous-token", "value": "{{anonymousToken}}" }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"payload\": {\n    \"age\": 28,\n    \"heightCm\": 165,\n    \"weightKg\": 68,\n    \"targetWeightKg\": 58,\n    \"preferredUnit\": \"metric\"\n  }\n}"
@@ -84,7 +96,10 @@
       "name": "6. Save Step 4 — Exercise Frequency",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-anonymous-token", "value": "{{anonymousToken}}" }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"payload\": { \"exerciseFrequency\": \"MODERATE\" }\n}"
@@ -96,6 +111,7 @@
       "name": "7. Recover Saved Progress",
       "request": {
         "method": "GET",
+        "header": [{ "key": "x-anonymous-token", "value": "{{anonymousToken}}" }],
         "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}"
       }
     },
@@ -103,6 +119,7 @@
       "name": "8. Calculate Assessment",
       "request": {
         "method": "POST",
+        "header": [{ "key": "x-anonymous-token", "value": "{{anonymousToken}}" }],
         "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/calculate"
       }
     },
@@ -110,14 +127,37 @@
       "name": "9. Get Result (FREE — Redacted)",
       "request": {
         "method": "GET",
+        "header": [{ "key": "x-anonymous-token", "value": "{{anonymousToken}}" }],
         "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/result"
       }
     },
     {
-      "name": "10. Simulate Payment Callback (/api/v1/pay)",
+      "name": "10. Signed Payment Callback (/api/v1/pay)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const ts = String(Date.now());",
+              "const sid = pm.collectionVariables.get('sessionId');",
+              "const secret = pm.collectionVariables.get('webhookSecret');",
+              "const idem = 'postman_pay_' + sid;",
+              "const canonical = [ts, sid, 'quarterly_pro', '', idem].join('.');",
+              "const sig = CryptoJS.HmacSHA256(canonical, secret).toString(CryptoJS.enc.Hex);",
+              "pm.collectionVariables.set('payTimestamp', ts);",
+              "pm.collectionVariables.set('paySignature', sig);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Payment-Timestamp", "value": "{{payTimestamp}}" },
+          { "key": "X-Payment-Signature", "value": "{{paySignature}}" }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"planCode\": \"quarterly_pro\",\n  \"idempotencyKey\": \"postman_pay_{{sessionId}}\",\n  \"email\": \"reviewer@arkon-tech.com\"\n}"
@@ -129,6 +169,7 @@
       "name": "11. Get Result (ACTIVE — Full Unlocked)",
       "request": {
         "method": "GET",
+        "header": [{ "key": "x-anonymous-token", "value": "{{anonymousToken}}" }],
         "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/result"
       }
     },

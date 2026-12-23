@@ -6,10 +6,13 @@ import {
   HttpStatus,
   Param,
   Post,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { SessionOwnershipGuard } from '../subscription/guards/session-ownership.guard';
 import { SubscriptionService } from '../subscription/subscription.service';
 import { PayDto } from './dto/pay.dto';
+import { PaymentSignatureGuard } from './guards/payment-signature.guard';
 import { PaymentService } from './payment.service';
 
 @ApiTags('Payments & Subscriptions')
@@ -21,26 +24,42 @@ export class PaymentController {
   ) {}
 
   @Post('api/v1/pay')
+  @UseGuards(PaymentSignatureGuard)
   @HttpCode(HttpStatus.OK)
+  @ApiHeader({
+    name: 'X-Payment-Timestamp',
+    description: 'Unix timestamp in ms (must be within ±5 minutes)',
+    required: true,
+  })
+  @ApiHeader({
+    name: 'X-Payment-Signature',
+    description:
+      'HMAC-SHA256 hex digest of "<timestamp>.<sessionId>.<planCode>.<amountCents>.<idempotencyKey>"',
+    required: true,
+  })
   @ApiOperation({
     summary:
-      'Simulated payment callback — upgrades user subscription to ACTIVE atomically (idempotent)',
+      'Signed payment callback — verifies HMAC-SHA256 webhook signature and upgrades subscription atomically (idempotent)',
   })
   async payV1(@Body() dto: PayDto) {
     return this.paymentService.processSimulatedPayment(dto);
   }
 
   @Post('pay')
+  @UseGuards(PaymentSignatureGuard)
   @HttpCode(HttpStatus.OK)
+  @ApiHeader({ name: 'X-Payment-Timestamp', required: true })
+  @ApiHeader({ name: 'X-Payment-Signature', required: true })
   @ApiOperation({
     summary:
-      'Direct /pay alias for simulated payment callback (equivalent to POST /api/v1/pay)',
+      'Direct /pay alias for signed payment callback (equivalent to POST /api/v1/pay)',
   })
   async payAlias(@Body() dto: PayDto) {
     return this.paymentService.processSimulatedPayment(dto);
   }
 
   @Get('api/v1/subscriptions/:sessionId')
+  @UseGuards(SessionOwnershipGuard)
   @ApiOperation({
     summary: 'Inspect verified subscription status and payment transaction log',
   })
