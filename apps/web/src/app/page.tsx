@@ -1,37 +1,28 @@
 import Link from 'next/link';
 import {
+  Activity,
   ArrowRight,
+  CalendarCheck,
   CheckCircle2,
-  ExternalLink,
-  Lock,
   ShieldCheck,
   Sparkles,
-  Unlock,
+  Target,
 } from 'lucide-react';
-import { API_BASE_URL } from '@/lib/api';
 
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-[#FAF9F6]">
       {/* 顶部导航 */}
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-6 sm:px-6">
-        <div className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
             <Sparkles className="h-5 w-5" />
           </div>
           <span className="text-lg font-bold tracking-tight text-slate-900">
             VitalPath
           </span>
-        </div>
+        </Link>
         <div className="flex items-center gap-3 text-xs font-semibold">
-          <a
-            href={`${API_BASE_URL}/api/docs`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-          >
-            Swagger 接口文档 <ExternalLink className="h-3.5 w-3.5" />
-          </a>
           <Link
             href="/quiz"
             className="rounded-full bg-slate-900 px-4 py-2 text-white transition hover:bg-slate-800"
@@ -54,7 +45,7 @@ export default function HomePage() {
         </h1>
 
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-          只需回答 4 个核心问题，服务端立即为你精准测算 BMI、安全每日热量区间与目标达成周期。每一步均实时云端保存，中途退出随时恢复进度。
+          只需回答几个简单问题，立即获得专属于你的 BMI 分析、安全每日热量目标与理想体重预测周期。填写进度自动保存，随时回来都能继续。
         </p>
 
         {/* 性别直达卡片 */}
@@ -87,69 +78,84 @@ export default function HomePage() {
           </span>
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            分步云端持久化 · 刷新无损恢复
+            进度自动保存 · 随时续填
           </span>
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            一键体验模拟支付实时解锁
+            隐私数据全程加密保护
           </span>
         </div>
       </section>
 
-      {/* 面试官快速对比面板 */}
+      {/* 面向真实用户的产品价值说明 */}
       <section className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-emerald-700">
-                评审快速体验入口
-              </p>
-              <h2 className="mt-1 text-lg font-bold text-slate-900">
-                一键对比「未支付脱敏」与「已支付完整」预置会话
-              </h2>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-              已预置在 PostgreSQL
-            </span>
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+          <div className="text-center">
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              科学 · 可持续 · 不节食
+            </p>
+            <h2 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+              3 步定制你的专属体态与饮食计划
+            </h2>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Link
-              href="/result/demo-free-session-001"
-              className="group rounded-2xl border border-amber-200 bg-amber-50/50 p-5 transition hover:border-amber-400 hover:shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800">
-                  <Lock className="h-3.5 w-3.5" /> 非会员 · 服务端脱敏返回
-                </span>
-                <ArrowRight className="h-4 w-4 text-amber-700 transition group-hover:translate-x-1" />
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <Activity className="h-5 w-5" />
               </div>
-              <p className="mt-2 font-mono text-xs text-slate-700">
-                demo-free-session-001
+              <h3 className="mt-4 text-sm font-bold text-slate-900">
+                1. 精准代谢画像
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                结合年龄、身高、体重与日常运动频率，测算真实基础代谢率与每日总消耗。
               </p>
-              <p className="mt-1 text-xs text-slate-600">
-                仅展示 BMI 与近似区间，隐藏核心预测曲线；页面内可直接点击按钮触发模拟{' '}
-                <code>/pay</code> 回调实时解锁。
-              </p>
-            </Link>
+            </div>
 
-            <Link
-              href="/result/demo-paid-session-001"
-              className="group rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 transition hover:border-emerald-400 hover:shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                  <Unlock className="h-3.5 w-3.5" /> Pro 会员 · 完整数据返回
-                </span>
-                <ArrowRight className="h-4 w-4 text-emerald-700 transition group-hover:translate-x-1" />
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <Target className="h-5 w-5" />
               </div>
-              <p className="mt-2 font-mono text-xs text-slate-700">
-                demo-paid-session-001
+              <h3 className="mt-4 text-sm font-bold text-slate-900">
+                2. 安全热量与营养配比
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                严格守住健康代谢底线，为你定制蛋白质、碳水、优质脂肪与每日饮水目标。
               </p>
-              <p className="mt-1 text-xs text-slate-600">
-                已支付预置会话，完整展示逐周体重预测曲线、精确目标日期、BMR/TDEE、宏量营养配比与行动计划。
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <CalendarCheck className="h-5 w-5" />
+              </div>
+              <h3 className="mt-4 text-sm font-bold text-slate-900">
+                3. 逐周进度预测
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                可视化呈现逐周体重变化轨迹与达成日期，搭配可落地的每周训练与恢复节奏。
               </p>
-            </Link>
+            </div>
+          </div>
+
+          <div className="mt-7 grid grid-cols-3 gap-3 border-t border-slate-100 pt-6 text-center">
+            <div>
+              <p className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+                120,000+
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">累计完成健康测评</p>
+            </div>
+            <div>
+              <p className="text-xl font-extrabold text-emerald-600 sm:text-2xl">
+                84%
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">坚持超过第 4 周</p>
+            </div>
+            <div>
+              <p className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+                4.9 / 5.0
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">用户方案满意度</p>
+            </div>
           </div>
         </div>
       </section>

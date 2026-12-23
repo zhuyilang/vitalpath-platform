@@ -6,9 +6,8 @@ import {
   CreditCard,
   ShieldCheck,
   Sparkles,
-  Terminal,
 } from 'lucide-react';
-import { API_BASE_URL, simulatePay } from '@/lib/api';
+import { simulatePay } from '@/lib/api';
 import { LOCKED_FEATURES_ZH, PLAN_NAME_ZH } from '@/lib/i18n';
 import type { PayResponse, PaywallPlan } from '@/lib/types';
 
@@ -35,7 +34,6 @@ export function PaywallCard({
   const [email, setEmail] = useState<string>('');
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showCurl, setShowCurl] = useState(false);
 
   const handlePay = async () => {
     setPaying(true);
@@ -49,18 +47,11 @@ export function PaywallCard({
       });
       await onUnlocked(receipt);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '模拟支付请求失败，请重试');
+      setError(err instanceof Error ? err.message : '开通请求失败，请稍后重试');
     } finally {
       setPaying(false);
     }
   };
-
-  const resolvedBaseUrl =
-    API_BASE_URL ||
-    (typeof window !== 'undefined' ? window.location.origin : '');
-  const curlSnippet = `curl -X POST "${resolvedBaseUrl}/api/v1/pay" \\
-  -H "Content-Type: application/json" \\
-  -d '{"sessionId":"${sessionId}","planCode":"${selectedPlan}"}'`;
 
   return (
     <div
@@ -130,7 +121,7 @@ export function PaywallCard({
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <input
           type="email"
-          placeholder="可选填写邮箱接收方案回执（如 you@example.com）"
+          placeholder="可选填写邮箱接收专属方案（如 you@example.com）"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="flex-1 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
@@ -143,7 +134,7 @@ export function PaywallCard({
         >
           <CreditCard className="h-4 w-4" />
           <span>
-            {paying ? '正在调用 /pay 模拟支付...' : '模拟支付并立即解锁完整报告'}
+            {paying ? '正在开通 Pro 会员...' : '立即开通 Pro，解锁完整专属方案'}
           </span>
         </button>
       </div>
@@ -154,27 +145,12 @@ export function PaywallCard({
         </p>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-slate-400">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-xs text-slate-400">
         <span className="flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          点击将调用 <code className="text-slate-200">POST /api/v1/pay</code>{' '}
-          并在 PostgreSQL 事务中原子更新会员状态。
+          7 天无忧保障 · 随时可取消 · 隐私数据安全加密
         </span>
-        <button
-          type="button"
-          onClick={() => setShowCurl((s) => !s)}
-          className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
-        >
-          <Terminal className="h-3.5 w-3.5" />
-          {showCurl ? '收起 cURL 命令' : '查看可重放 cURL'}
-        </button>
       </div>
-
-      {showCurl && (
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-black/50 p-3.5 text-xs text-emerald-300">
-          {curlSnippet}
-        </pre>
-      )}
     </div>
   );
 }

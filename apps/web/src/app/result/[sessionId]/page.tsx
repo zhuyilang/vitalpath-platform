@@ -101,10 +101,10 @@ export default function ResultPage({
   }
 
   const statusLabelZh: Record<string, string> = {
-    FREE: '免费用户（已脱敏）',
-    EXPIRED: '会员已过期（已脱敏）',
-    CANCELED: '已取消订阅（已脱敏）',
-    ACTIVE: 'Pro 会员（完整权限）',
+    FREE: '基础版报告',
+    EXPIRED: '会员已到期',
+    CANCELED: '基础版报告',
+    ACTIVE: 'Pro 专属会员',
   };
 
   return (
@@ -116,18 +116,14 @@ export default function ResultPage({
             className="inline-flex items-center gap-2 text-sm font-bold text-slate-900"
           >
             <Home className="h-4 w-4 text-emerald-600" />
-            VitalPath 首页
+            VitalPath
           </Link>
 
           <div className="flex items-center gap-2.5 text-xs">
-            <span className="hidden rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-slate-600 sm:inline">
-              会话 ID：{sessionId}
-            </span>
             {result.isLocked ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 font-bold text-amber-900">
                 <Lock className="h-3.5 w-3.5" />
-                {statusLabelZh[result.subscriptionStatus] ??
-                  result.subscriptionStatus}
+                {statusLabelZh[result.subscriptionStatus] ?? '基础版报告'}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-900">
@@ -146,11 +142,8 @@ export default function ResultPage({
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
               <div>
-                <strong>Pro 会员已成功激活！</strong>模拟交易流水号{' '}
-                <code className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs">
-                  {receipt.transactionId}
-                </code>{' '}
-                已写入数据库，当前页面已自动切换为服务端完整权限数据。
+                <strong>欢迎加入 VitalPath Pro！</strong>
+                你的完整专属代谢报告、逐周预测曲线与每周行动计划已全部解锁。
               </div>
             </div>
           </div>
@@ -193,7 +186,7 @@ export default function ResultPage({
                   </span>
                 </p>
                 <p className="mt-2 text-xs text-amber-700">
-                  当前仅展示估算区间 · 精确 BMR/TDEE 与每日目标热量已锁定
+                  当前为基础版估算区间 · 开通 Pro 解锁精确 BMR/TDEE 与每日目标
                 </p>
               </>
             ) : (
@@ -227,7 +220,7 @@ export default function ResultPage({
                   {formatWeeksPreviewZh(result.summary.estimatedWeeksPreview)}
                 </p>
                 <p className="mt-2 text-xs text-amber-700">
-                  免费版已隐藏精确目标达成日期与每周变化速率
+                  开通 Pro 查看精确目标达成日期与每周建议变化速率
                 </p>
               </>
             ) : (

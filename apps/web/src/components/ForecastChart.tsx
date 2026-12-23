@@ -152,7 +152,7 @@ export function ForecastChart({
               精确预测曲线与达成日期已隐藏
             </h4>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              服务端已对非会员接口进行严格脱敏，未下发逐周体重预测曲线、精确达成日期及代谢指标。升级 Pro 会员即可立即解锁完整方案。
+              升级 VitalPath Pro，立即解锁你的逐周体重变化轨迹、精确目标达成日期与完整代谢报告。
             </p>
             {onUnlockClick && (
               <button

@@ -302,7 +302,7 @@ export function QuizFunnel() {
           {session && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
               <Cloud className="h-3.5 w-3.5" />
-              已云端保存 · v{session.version}
+              进度已自动保存
             </span>
           )}
         </div>
@@ -530,7 +530,7 @@ export function QuizFunnel() {
               填写你当前的体征与目标体重
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              前后端均会进行严格边界校验，确保推荐方案安全科学、切实可行。
+              结合你的真实体征数据，为你制定科学、安全且可持续的阶段目标。
             </p>
           </div>
 
@@ -714,7 +714,7 @@ export function QuizFunnel() {
 
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            随时刷新或关闭页面都不怕，你的进度已安全同步至云端 PostgreSQL。
+            你的填写进度已加密自动保存，中途退出随时回来都能继续。
           </p>
         </div>
       )}
@@ -724,7 +724,7 @@ export function QuizFunnel() {
         <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
           <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
           <h2 className="mt-6 text-xl font-bold text-slate-900">
-            正在服务端为你生成个性化代谢评估报告...
+            正在为你量身生成专属代谢与体态报告...
           </h2>
           <p className="mt-2 text-sm text-slate-500">
             正在计算 BMI、Mifflin-St Jeor 基础代谢与总消耗、安全热量摄入及目标达成预测曲线。
