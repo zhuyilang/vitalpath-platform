@@ -34,12 +34,20 @@ export default function PrivateResultPage() {
           <p className="mt-2 text-sm text-slate-600">
             完成 60 秒健康测评后，即可查看专属于你的代谢与体态报告。
           </p>
-          <Link
-            href="/quiz"
-            className="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
-          >
-            立即开始健康测评
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/quiz"
+              className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition-colors transition-transform duration-150 hover:bg-emerald-700 active:scale-[0.98]"
+            >
+              立即开始健康测评
+            </Link>
+            <Link
+              href="/"
+              className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors transition-transform duration-150 hover:bg-slate-50 active:scale-[0.98]"
+            >
+              返回首页
+            </Link>
+          </div>
         </div>
       </main>
     );

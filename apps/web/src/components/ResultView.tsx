@@ -71,6 +71,13 @@ export function ResultView({ sessionId }: { sessionId: string }) {
         <p className="mt-4 text-sm text-slate-600">
           正在核验权限并加载专属健康报告...
         </p>
+        <Link
+          href="/"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors transition-transform duration-150 hover:bg-slate-50 active:scale-[0.98]"
+        >
+          <Home className="h-3.5 w-3.5 text-emerald-600" />
+          返回首页
+        </Link>
       </main>
     );
   }
@@ -118,13 +125,16 @@ export function ResultView({ sessionId }: { sessionId: string }) {
     <main className="min-h-screen bg-[#FAF9F6] pb-20">
       <header className="border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-900"
-          >
-            <Home className="h-4 w-4 text-emerald-600" />
-            VitalPath
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors transition-transform duration-150 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.97]"
+            >
+              <Home className="h-3.5 w-3.5 text-emerald-600" />
+              返回首页
+            </Link>
+            <span className="text-sm font-bold text-slate-900">VitalPath</span>
+          </div>
 
           <div className="flex items-center gap-2.5 text-xs">
             {result.isLocked ? (
