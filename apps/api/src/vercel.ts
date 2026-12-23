@@ -8,7 +8,7 @@ import { AppModule } from './app.module';
 let cachedExpressApp: Express | null = null;
 let bootstrapPromise: Promise<Express> | null = null;
 
-async function getExpressApp(): Promise<Express> {
+export async function getExpressApp(): Promise<Express> {
   if (cachedExpressApp) return cachedExpressApp;
   if (!bootstrapPromise) {
     bootstrapPromise = (async () => {

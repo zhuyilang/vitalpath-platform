@@ -1,0 +1,32 @@
+[build]
+  base = "apps/web"
+  command = "cd ../.. && pnpm --filter @vitalpath/api db:generate && pnpm --filter @vitalpath/api exec prisma migrate deploy && pnpm --filter @vitalpath/api build && pnpm --filter @vitalpath/web build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_PUBLIC_API_BASE_URL = "same-origin"
+  CHECKPOINT_DISABLE = "1"
+  AUTO_SEED_DEMO = "true"
+  CORS_ORIGIN = "*"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "nft"
+  included_files = [
+    "../api/dist/**",
+    "../api/prisma/**",
+    "../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**"
+  ]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pay"
+  to = "/.netlify/functions/api"
+  status = 200
+  force = true
