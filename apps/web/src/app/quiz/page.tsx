@@ -7,7 +7,7 @@ export default function QuizPage() {
       <Suspense
         fallback={
           <div className="flex min-h-[60vh] items-center justify-center text-sm text-slate-500">
-            Loading quiz funnel...
+            正在加载健康测评问卷...
           </div>
         }
       >

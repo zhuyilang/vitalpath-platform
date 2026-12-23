@@ -44,7 +44,7 @@ export function BodyMetricsStep({
     ),
   );
 
-  // Imperial display fields
+  // 英制展示字段
   const [feet, setFeet] = useState<string>('5');
   const [inches, setInches] = useState<string>('6');
   const [weightLbs, setWeightLbs] = useState<string>('150');
@@ -108,19 +108,19 @@ export function BodyMetricsStep({
       canonical.age < 14 ||
       canonical.age > 100
     ) {
-      setLocalError('Please enter an age between 14 and 100.');
+      setLocalError('请输入 14 至 100 之间的整数年龄。');
       return;
     }
     if (canonical.heightCm < 100 || canonical.heightCm > 250) {
-      setLocalError('Height must be between 100 cm and 250 cm.');
+      setLocalError('身高需在 100 cm 至 250 cm 之间。');
       return;
     }
     if (canonical.weightKg < 30 || canonical.weightKg > 300) {
-      setLocalError('Current weight must be between 30 kg and 300 kg.');
+      setLocalError('当前体重需在 30 kg 至 300 kg 之间。');
       return;
     }
     if (canonical.targetWeightKg < 30 || canonical.targetWeightKg > 250) {
-      setLocalError('Target weight must be between 30 kg and 250 kg.');
+      setLocalError('目标体重需在 30 kg 至 250 kg 之间。');
       return;
     }
     if (
@@ -128,7 +128,7 @@ export function BodyMetricsStep({
       canonical.targetWeightKg > canonical.weightKg + 0.5
     ) {
       setLocalError(
-        'Since your goal is Lose Weight, target weight should be lower than or equal to current weight.',
+        '你选择的目标是「科学减脂」，目标体重应低于或等于当前体重。',
       );
       return;
     }
@@ -139,8 +139,8 @@ export function BodyMetricsStep({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-          Measurement System
+        <span className="text-xs font-semibold tracking-wider text-slate-500">
+          计量单位
         </span>
         <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
           <button
@@ -152,7 +152,7 @@ export function BodyMetricsStep({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Metric (cm / kg)
+            公制（cm / kg）
           </button>
           <button
             type="button"
@@ -163,7 +163,7 @@ export function BodyMetricsStep({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Imperial (ft / lbs)
+            英制（ft / lbs）
           </button>
         </div>
       </div>
@@ -171,7 +171,7 @@ export function BodyMetricsStep({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block rounded-2xl border border-slate-200 bg-white p-4 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
           <span className="text-xs font-semibold text-slate-500">
-            Age (years)
+            年龄（岁）
           </span>
           <input
             type="number"
@@ -188,7 +188,7 @@ export function BodyMetricsStep({
         {unit === 'metric' ? (
           <label className="block rounded-2xl border border-slate-200 bg-white p-4 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-              <Ruler className="h-3.5 w-3.5" /> Height (cm)
+              <Ruler className="h-3.5 w-3.5" /> 身高（cm）
             </span>
             <input
               type="number"
@@ -204,7 +204,7 @@ export function BodyMetricsStep({
         ) : (
           <div className="rounded-2xl border border-slate-200 bg-white p-4 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-              <Ruler className="h-3.5 w-3.5" /> Height (ft / in)
+              <Ruler className="h-3.5 w-3.5" /> 身高（英尺 / 英寸）
             </span>
             <div className="mt-1.5 flex items-center gap-3">
               <input
@@ -233,8 +233,8 @@ export function BodyMetricsStep({
 
         <label className="block rounded-2xl border border-slate-200 bg-white p-4 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-            <Scale className="h-3.5 w-3.5" /> Current Weight (
-            {unit === 'metric' ? 'kg' : 'lbs'})
+            <Scale className="h-3.5 w-3.5" /> 当前体重（
+            {unit === 'metric' ? 'kg' : 'lbs'}）
           </span>
           <input
             type="number"
@@ -252,8 +252,8 @@ export function BodyMetricsStep({
 
         <label className="block rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-100">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-            <Scale className="h-3.5 w-3.5" /> Target Weight (
-            {unit === 'metric' ? 'kg' : 'lbs'})
+            <Scale className="h-3.5 w-3.5" /> 目标体重（
+            {unit === 'metric' ? 'kg' : 'lbs'}）
           </span>
           <input
             type="number"
@@ -272,7 +272,7 @@ export function BodyMetricsStep({
 
       {previewBmi && (
         <div className="flex items-center justify-between rounded-xl bg-slate-100/80 px-4 py-2.5 text-xs text-slate-600">
-          <span>Estimated current BMI</span>
+          <span>实时估算当前 BMI</span>
           <span className="font-bold text-slate-900">{previewBmi} kg/m²</span>
         </div>
       )}
@@ -288,7 +288,7 @@ export function BodyMetricsStep({
         disabled={submitting}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
       >
-        <span>{submitting ? 'Saving your metrics...' : 'Continue'}</span>
+        <span>{submitting ? '正在保存身体数据...' : '保存并继续'}</span>
         <ArrowRight className="h-4 w-4" />
       </button>
     </form>

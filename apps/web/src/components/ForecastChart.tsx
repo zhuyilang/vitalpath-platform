@@ -33,19 +33,25 @@ export function ForecastChart({
   const endW = targetWeightKg ?? 62;
   const isLoss = endW <= startW;
 
-  // Placeholder silhouette for FREE view (backend strictly omits real forecastCurve)
+  // 非会员仅渲染示意轮廓（后端响应已严格剔除真实 forecastCurve）
   const displayData: Array<{ label: string; weight: number; milestone?: string }> =
     !isLocked && forecastCurve && forecastCurve.length > 0
       ? forecastCurve.map((pt) => ({
-          label: pt.week === 0 ? 'Today' : `W${pt.week}`,
+          label: pt.week === 0 ? '今天' : `第${pt.week}周`,
           weight: pt.projectedWeightKg,
           milestone: pt.milestone,
         }))
       : [
-          { label: 'Today', weight: startW },
-          { label: 'Phase 1', weight: Number((startW + (endW - startW) * 0.3).toFixed(1)) },
-          { label: 'Phase 2', weight: Number((startW + (endW - startW) * 0.65).toFixed(1)) },
-          { label: 'Goal', weight: endW },
+          { label: '今天', weight: startW },
+          {
+            label: '阶段一',
+            weight: Number((startW + (endW - startW) * 0.3).toFixed(1)),
+          },
+          {
+            label: '阶段二',
+            weight: Number((startW + (endW - startW) * 0.65).toFixed(1)),
+          },
+          { label: '目标', weight: endW },
         ];
 
   const minWeight = Math.floor(Math.min(...displayData.map((d) => d.weight)) - 2);
@@ -55,8 +61,8 @@ export function ForecastChart({
     <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Personalized Weight Trajectory
+          <p className="text-xs font-semibold tracking-wider text-slate-500">
+            个性化体重变化预测曲线
           </p>
           <h3 className="mt-0.5 flex items-center gap-2 text-lg font-bold text-slate-900">
             {isLoss ? (
@@ -72,14 +78,14 @@ export function ForecastChart({
         {!isLocked && targetDate ? (
           <div className="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-right">
             <p className="text-[11px] font-medium text-emerald-700">
-              Projected Goal Date
+              预计目标达成日期
             </p>
             <p className="text-sm font-bold text-emerald-900">{targetDate}</p>
           </div>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
             <Lock className="h-3.5 w-3.5" />
-            Pro Forecast Locked
+            会员预测曲线已锁定
           </span>
         )}
       </div>
@@ -121,7 +127,7 @@ export function ForecastChart({
                   border: '1px solid #e2e8f0',
                   boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.08)',
                 }}
-                formatter={(value: number) => [`${value} kg`, 'Projected Weight']}
+                formatter={(value: number) => [`${value} kg`, '预测体重']}
               />
             )}
             <Area
@@ -143,12 +149,10 @@ export function ForecastChart({
               <Sparkles className="h-5 w-5" />
             </div>
             <h4 className="mt-3 text-base font-bold text-slate-900">
-              Exact Forecast Curve & Goal Date Hidden
+              精确预测曲线与达成日期已隐藏
             </h4>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Our backend redacted your week-by-week weight curve, exact target
-              date, and metabolic breakdown for free sessions. Unlock Pro to
-              reveal your full blueprint.
+              服务端已对非会员接口进行严格脱敏，未下发逐周体重预测曲线、精确达成日期及代谢指标。升级 Pro 会员即可立即解锁完整方案。
             </p>
             {onUnlockClick && (
               <button
@@ -156,7 +160,7 @@ export function ForecastChart({
                 onClick={onUnlockClick}
                 className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
               >
-                Unlock My Full Forecast
+                立即解锁我的完整预测曲线
               </button>
             )}
           </div>

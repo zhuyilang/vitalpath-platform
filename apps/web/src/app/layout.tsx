@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'VitalPath — Personalized Health & Pilates Assessment',
+  title: 'VitalPath — 个性化健康代谢与普拉提体态测评',
   description:
-    'Science-backed metabolic assessment, personalized calorie & macro plan, and interactive weight projection tailored to your body.',
+    '基于科学代谢模型的健康测评系统，精准计算 BMI、安全每日热量、宏量营养配比与个性化体重预测曲线。',
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
       <body className="min-h-screen bg-[#FAF9F6] text-slate-900 antialiased">
         {children}
       </body>

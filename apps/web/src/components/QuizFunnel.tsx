@@ -52,6 +52,12 @@ const SCREEN_ORDER: FunnelScreen[] = [
   'lifestyle',
 ];
 
+const STRESS_LABELS: Record<'LOW' | 'MODERATE' | 'HIGH', string> = {
+  LOW: '较轻松',
+  MODERATE: '适中',
+  HIGH: '偏高',
+};
+
 export function QuizFunnel() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,24 +71,28 @@ export function QuizFunnel() {
   const [restoredBanner, setRestoredBanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Lifestyle optional fields
+  // 可选生活方式字段
   const [sleepHours, setSleepHours] = useState<string>('7');
   const [stressLevel, setStressLevel] = useState<'LOW' | 'MODERATE' | 'HIGH'>(
     'MODERATE',
   );
   const [email, setEmail] = useState<string>('');
 
-  const hydrateScreenFromSession = useCallback((s: SessionState) => {
-    if (s.status === 'COMPLETED' && s.hasResult) {
-      router.replace(`/result/${s.sessionId}`);
-      return;
-    }
-    if (s.nextStep === 'gender') setScreen('gender');
-    else if (s.nextStep === 'goal') setScreen('goal');
-    else if (s.nextStep === 'body_metrics') setScreen('body_metrics');
-    else if (s.nextStep === 'exercise_frequency') setScreen('exercise_frequency');
-    else setScreen('lifestyle');
-  }, [router]);
+  const hydrateScreenFromSession = useCallback(
+    (s: SessionState) => {
+      if (s.status === 'COMPLETED' && s.hasResult) {
+        router.replace(`/result/${s.sessionId}`);
+        return;
+      }
+      if (s.nextStep === 'gender') setScreen('gender');
+      else if (s.nextStep === 'goal') setScreen('goal');
+      else if (s.nextStep === 'body_metrics') setScreen('body_metrics');
+      else if (s.nextStep === 'exercise_frequency')
+        setScreen('exercise_frequency');
+      else setScreen('lifestyle');
+    },
+    [router],
+  );
 
   useEffect(() => {
     let active = true;
@@ -91,7 +101,7 @@ export function QuizFunnel() {
       setLoading(true);
       setError(null);
       try {
-        let token = localStorage.getItem(STORAGE_TOKEN_KEY) || undefined;
+        const token = localStorage.getItem(STORAGE_TOKEN_KEY) || undefined;
         const savedSessionId = forceNew
           ? null
           : localStorage.getItem(STORAGE_SESSION_KEY);
@@ -101,7 +111,10 @@ export function QuizFunnel() {
         if (savedSessionId) {
           try {
             current = await getSession(savedSessionId);
-            if (current.completedSteps.length > 0 && current.status === 'IN_PROGRESS') {
+            if (
+              current.completedSteps.length > 0 &&
+              current.status === 'IN_PROGRESS'
+            ) {
               setRestoredBanner(true);
             }
           } catch {
@@ -125,7 +138,7 @@ export function QuizFunnel() {
         localStorage.setItem(STORAGE_SESSION_KEY, current.sessionId);
         localStorage.setItem(STORAGE_TOKEN_KEY, current.anonymousToken);
 
-        // If user clicked a gender card directly on the landing page, persist step 1 immediately
+        // 从首页直接点击性别卡片进入时，立刻持久化第一步
         if (
           presetGender &&
           ['FEMALE', 'MALE', 'NON_BINARY'].includes(presetGender) &&
@@ -147,7 +160,7 @@ export function QuizFunnel() {
         setError(
           err instanceof Error
             ? err.message
-            : 'Unable to reach VitalPath API. Please ensure the NestJS backend is running.',
+            : '无法连接到 VitalPath 后端服务，请稍后重试。',
         );
       } finally {
         if (active) setLoading(false);
@@ -182,10 +195,10 @@ export function QuizFunnel() {
         const refreshed = await getSession(session.sessionId);
         setSession(refreshed);
         setError(
-          'Your session was updated in another tab. We synced the latest version—please submit again.',
+          '检测到你在其他标签页更新了测评进度，已自动同步最新版本，请重新提交本步。',
         );
       } else {
-        setError(err instanceof Error ? err.message : 'Failed to save step');
+        setError(err instanceof Error ? err.message : '保存当前步骤失败');
       }
     } finally {
       setSaving(false);
@@ -222,7 +235,7 @@ export function QuizFunnel() {
     } catch (err) {
       setScreen('lifestyle');
       setError(
-        err instanceof Error ? err.message : 'Failed to calculate assessment',
+        err instanceof Error ? err.message : '健康评估计算失败，请检查输入数据',
       );
     } finally {
       setSaving(false);
@@ -262,7 +275,7 @@ export function QuizFunnel() {
       <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 text-center">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
         <p className="mt-4 text-sm font-medium text-slate-600">
-          Syncing your assessment session...
+          正在同步你的测评会话进度...
         </p>
       </div>
     );
@@ -270,7 +283,7 @@ export function QuizFunnel() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8 sm:py-12">
-      {/* Top navigation & progress */}
+      {/* 顶部返回与进度条 */}
       <div className="mb-6">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500">
           <button
@@ -279,7 +292,7 @@ export function QuizFunnel() {
             disabled={screen === 'gender' || screen === 'calculating'}
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-slate-100 disabled:opacity-0"
           >
-            <ArrowLeft className="h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4" /> 上一步
           </button>
 
           <span className="font-bold tracking-tight text-slate-900">
@@ -289,7 +302,7 @@ export function QuizFunnel() {
           {session && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
               <Cloud className="h-3.5 w-3.5" />
-              Saved · v{session.version}
+              已云端保存 · v{session.version}
             </span>
           )}
         </div>
@@ -302,14 +315,14 @@ export function QuizFunnel() {
         </div>
       </div>
 
-      {/* Session recovery banner */}
+      {/* 进度恢复提示横幅 */}
       {restoredBanner && session && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>
-              <strong>Progress restored!</strong> Resuming your saved session (
-              {session.completedSteps.length} steps already synced).
+              <strong>欢迎回来！</strong>已自动恢复你上次填写的进度（已保存{' '}
+              {session.completedSteps.length} 个步骤）。
             </span>
           </div>
           <button
@@ -317,7 +330,7 @@ export function QuizFunnel() {
             onClick={handleStartFresh}
             className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
           >
-            <RefreshCw className="h-3 w-3" /> Start over
+            <RefreshCw className="h-3 w-3" /> 重新开始
           </button>
         </div>
       )}
@@ -328,19 +341,18 @@ export function QuizFunnel() {
         </div>
       )}
 
-      {/* Step 1: Gender */}
+      {/* 第 1 步：性别 */}
       {screen === 'gender' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-              Step 1 of 5 · Metabolic Baseline
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              第 1 步 / 共 5 步 · 代谢基准
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Select your biological profile
+              请选择你的生理特征
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              Used strictly for the Mifflin-St Jeor metabolic rate equation to
-              personalize your daily energy target.
+              仅用于 Mifflin-St Jeor 临床基础代谢率公式，帮助你精准计算安全每日热量目标。
             </p>
           </div>
 
@@ -349,18 +361,18 @@ export function QuizFunnel() {
               [
                 {
                   value: 'FEMALE',
-                  title: 'Female',
-                  subtitle: 'Tailored metabolic floor & Pilates focus',
+                  title: '女性',
+                  subtitle: '匹配女性安全代谢底线与低冲击普拉提塑形方案',
                 },
                 {
                   value: 'MALE',
-                  title: 'Male',
-                  subtitle: 'Calibrated BMR & lean mass retention',
+                  title: '男性',
+                  subtitle: '匹配男性基础代谢率与瘦体重保持方案',
                 },
                 {
                   value: 'NON_BINARY',
-                  title: 'Non-binary / Prefer balanced baseline',
-                  subtitle: 'Neutral metabolic midpoint calibration',
+                  title: '其他 / 均衡基准',
+                  subtitle: '采用中性平衡代谢基准进行测算',
                 },
               ] as const
             ).map((opt) => (
@@ -392,19 +404,18 @@ export function QuizFunnel() {
         </div>
       )}
 
-      {/* Step 2: Goal */}
+      {/* 第 2 步：目标 */}
       {screen === 'goal' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-              Step 2 of 5 · Primary Objective
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              第 2 步 / 共 5 步 · 核心目标
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              What is your #1 goal right now?
+              你现阶段最想实现的目标是什么？
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              Your target calorie delta, protein ratio, and weekly plan adapt
-              automatically.
+              系统将根据你的核心目标自动调整热量差、蛋白质比例与每周运动节奏。
             </p>
           </div>
 
@@ -413,26 +424,26 @@ export function QuizFunnel() {
               [
                 {
                   value: 'LOSE_WEIGHT' as FitnessGoal,
-                  title: 'Lose Weight Sustainably',
-                  subtitle: 'Gentle deficit without crash dieting or rebound',
+                  title: '科学减脂瘦身',
+                  subtitle: '温和热量缺口，拒绝极端节食与代谢反弹',
                   icon: Flame,
                 },
                 {
                   value: 'BUILD_MUSCLE' as FitnessGoal,
-                  title: 'Tone & Build Lean Muscle',
-                  subtitle: 'High-protein fueling + progressive resistance',
+                  title: '增肌塑形紧致',
+                  subtitle: '高蛋白营养补给 + 渐进式力量与核心训练',
                   icon: Dumbbell,
                 },
                 {
                   value: 'IMPROVE_FITNESS' as FitnessGoal,
-                  title: 'Boost Stamina & Energy',
-                  subtitle: 'Balanced macros + low-impact Pilates conditioning',
+                  title: '提升体能与精力',
+                  subtitle: '均衡宏量营养 + 普拉提与心肺耐力进阶',
                   icon: Activity,
                 },
                 {
                   value: 'MAINTAIN_HEALTH' as FitnessGoal,
-                  title: 'Maintain Weight & Feel Stronger',
-                  subtitle: 'Sustainable daily habits & posture longevity',
+                  title: '维持体重与体态健康',
+                  subtitle: '建立可持续的日常运动与均衡饮食习惯',
                   icon: HeartPulse,
                 },
               ] as const
@@ -471,32 +482,30 @@ export function QuizFunnel() {
         </div>
       )}
 
-      {/* Mid-funnel trust interstitial (BetterMe pattern) */}
+      {/* 中段信任背书插页 */}
       {screen === 'interstitial' && (
         <div className="rounded-3xl border border-emerald-200/80 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
             <Sparkles className="h-7 w-7" />
           </div>
           <h2 className="mt-5 text-2xl font-bold text-slate-900">
-            84% of members stay consistent past week 4
+            84% 的用户能够稳定坚持超过第 4 周
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            Unlike generic calorie calculators, VitalPath protects your
-            metabolic floor and models a realistic week-by-week weight curve
-            built around your exact body metrics and schedule.
+            不同于简单粗暴的节食计算器，VitalPath 会自动守住你的安全代谢底线，结合你的真实身体数据与作息节奏，为你推演可落地的逐周体重预测曲线。
           </p>
           <div className="mt-6 grid grid-cols-3 gap-3 rounded-2xl bg-slate-50 p-4 text-center">
             <div>
-              <p className="text-lg font-bold text-emerald-700">Mifflin</p>
-              <p className="text-[11px] text-slate-500">Clinical BMR</p>
+              <p className="text-lg font-bold text-emerald-700">临床公式</p>
+              <p className="text-[11px] text-slate-500">Mifflin-St Jeor</p>
             </div>
             <div>
-              <p className="text-lg font-bold text-emerald-700">100%</p>
-              <p className="text-[11px] text-slate-500">Auto-saved</p>
+              <p className="text-lg font-bold text-emerald-700">实时保存</p>
+              <p className="text-[11px] text-slate-500">刷新随时续填</p>
             </div>
             <div>
-              <p className="text-lg font-bold text-emerald-700">60 sec</p>
-              <p className="text-[11px] text-slate-500">To blueprint</p>
+              <p className="text-lg font-bold text-emerald-700">60 秒</p>
+              <p className="text-[11px] text-slate-500">生成专属报告</p>
             </div>
           </div>
           <button
@@ -504,25 +513,24 @@ export function QuizFunnel() {
             onClick={() => setScreen('body_metrics')}
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-semibold text-white transition hover:bg-emerald-700"
           >
-            <span>Enter My Body Metrics</span>
+            <span>继续填写身体数据</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      {/* Step 3: Body Metrics */}
+      {/* 第 3 步：身体指标 */}
       {screen === 'body_metrics' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-              Step 3 of 5 · Body Composition
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              第 3 步 / 共 5 步 · 身体数据
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Tell us about your current & target numbers
+              填写你当前的体征与目标体重
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              Every field is validated on both client and server to keep your
-              projected plan safe and realistic.
+              前后端均会进行严格边界校验，确保推荐方案安全科学、切实可行。
             </p>
           </div>
 
@@ -540,19 +548,18 @@ export function QuizFunnel() {
         </div>
       )}
 
-      {/* Step 4: Exercise Frequency */}
+      {/* 第 4 步：运动频率 */}
       {screen === 'exercise_frequency' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-              Step 4 of 5 · Weekly Movement
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              第 4 步 / 共 5 步 · 运动频率
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              How active are you in a typical week?
+              你平时每周的运动频率大概是多少？
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              Be honest—overestimating activity leads to inaccurate calorie
-              targets.
+              请按实际情况选择——高估活动量会导致推荐热量偏高，影响预测准确度。
             </p>
           </div>
 
@@ -561,28 +568,28 @@ export function QuizFunnel() {
               [
                 {
                   value: 'SEDENTARY' as ExerciseFrequency,
-                  title: 'Mostly Sedentary',
-                  subtitle: 'Desk work, little to no structured workouts',
+                  title: '久坐为主',
+                  subtitle: '以办公室/居家坐姿为主，几乎没有规律运动',
                 },
                 {
                   value: 'LIGHT' as ExerciseFrequency,
-                  title: 'Lightly Active (1–2 days/week)',
-                  subtitle: 'Occasional walks, light stretching or yoga',
+                  title: '轻度活动（每周 1–2 次）',
+                  subtitle: '偶尔散步、轻度拉伸或温和瑜伽',
                 },
                 {
                   value: 'MODERATE' as ExerciseFrequency,
-                  title: 'Moderately Active (3–4 days/week)',
-                  subtitle: 'Regular Pilates, gym, or cardio sessions',
+                  title: '中度活跃（每周 3–4 次）',
+                  subtitle: '规律进行普拉提、健身房或有氧训练',
                 },
                 {
                   value: 'ACTIVE' as ExerciseFrequency,
-                  title: 'Very Active (5–6 days/week)',
-                  subtitle: 'Consistent structured training most days',
+                  title: '高度活跃（每周 5–6 次）',
+                  subtitle: '几乎每天保持结构化中高强度训练',
                 },
                 {
                   value: 'ATHLETE' as ExerciseFrequency,
-                  title: 'Athlete / High Volume (Daily+)',
-                  subtitle: 'Intense daily training or physical occupation',
+                  title: '高强度运动 / 体力工作（每日多次）',
+                  subtitle: '高容量竞技训练或重体力职业消耗',
                 },
               ] as const
             ).map((opt) => (
@@ -618,26 +625,25 @@ export function QuizFunnel() {
         </div>
       )}
 
-      {/* Step 5: Optional Lifestyle & Email + Final Calculation */}
+      {/* 第 5 步：可选作息信息与生成评估 */}
       {screen === 'lifestyle' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-              Step 5 of 5 · Final Personalization
+            <p className="text-xs font-semibold tracking-wider text-emerald-700">
+              第 5 步 / 共 5 步 · 作息微调（可选）
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Almost ready! Fine-tune your recovery profile
+              马上完成！补充你的睡眠与恢复状态
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              Optional context saved to your profile metadata before we generate
-              your metabolic forecast.
+              这些可选信息将存入你的个人档案扩展元数据，帮助你获得更贴合的恢复建议。
             </p>
           </div>
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <label className="block">
               <span className="text-xs font-semibold text-slate-600">
-                Average nightly sleep: <strong>{sleepHours} hours</strong>
+                平均每晚睡眠时长：<strong>{sleepHours} 小时</strong>
               </span>
               <input
                 type="range"
@@ -652,7 +658,7 @@ export function QuizFunnel() {
 
             <div>
               <span className="text-xs font-semibold text-slate-600">
-                Daily stress level
+                日常工作 / 生活压力水平
               </span>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {(['LOW', 'MODERATE', 'HIGH'] as const).map((lvl) => (
@@ -666,7 +672,7 @@ export function QuizFunnel() {
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    {lvl}
+                    {STRESS_LABELS[lvl]}
                   </button>
                 ))}
               </div>
@@ -674,7 +680,7 @@ export function QuizFunnel() {
 
             <label className="block">
               <span className="text-xs font-semibold text-slate-600">
-                Email (optional — to save your blueprint)
+                接收报告邮箱（选填）
               </span>
               <input
                 type="email"
@@ -694,7 +700,7 @@ export function QuizFunnel() {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
             >
               <Target className="h-5 w-5" />
-              <span>Generate My Personalized Plan</span>
+              <span>生成我的专属健康评估报告</span>
             </button>
             <button
               type="button"
@@ -702,28 +708,26 @@ export function QuizFunnel() {
               onClick={() => handleCalculate(false)}
               className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800"
             >
-              Skip optional step & calculate immediately
+              跳过此步，直接计算报告
             </button>
           </div>
 
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            Refresh or close anytime — your progress is safely persisted in
-            PostgreSQL.
+            随时刷新或关闭页面都不怕，你的进度已安全同步至云端 PostgreSQL。
           </p>
         </div>
       )}
 
-      {/* Calculating Transition Screen */}
+      {/* 服务端计算过渡屏 */}
       {screen === 'calculating' && (
         <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
           <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
           <h2 className="mt-6 text-xl font-bold text-slate-900">
-            Calculating your personalized metabolic blueprint...
+            正在服务端为你生成个性化代谢评估报告...
           </h2>
           <p className="mt-2 text-sm text-slate-500">
-            Computing BMI, Mifflin-St Jeor BMR/TDEE, safe daily calorie target,
-            and projected goal curve on the server.
+            正在计算 BMI、Mifflin-St Jeor 基础代谢与总消耗、安全热量摄入及目标达成预测曲线。
           </p>
         </div>
       )}

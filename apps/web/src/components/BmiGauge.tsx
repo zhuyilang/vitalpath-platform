@@ -8,24 +8,24 @@ interface BmiGaugeProps {
 const CATEGORY_STYLES: Record<string, { badge: string; label: string }> = {
   UNDERWEIGHT: {
     badge: 'bg-sky-100 text-sky-800 border-sky-200',
-    label: 'Underweight',
+    label: '偏瘦',
   },
   NORMAL: {
     badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    label: 'Healthy Range',
+    label: '标准健康',
   },
   OVERWEIGHT: {
     badge: 'bg-amber-100 text-amber-800 border-amber-200',
-    label: 'Overweight',
+    label: '轻度超重',
   },
   OBESE: {
     badge: 'bg-rose-100 text-rose-800 border-rose-200',
-    label: 'High Risk',
+    label: '高风险肥胖',
   },
 };
 
 export function BmiGauge({ bmi, category }: BmiGaugeProps) {
-  // Map BMI 15..38 onto 0..100% track
+  // 将 BMI 15..38 映射到 0..100% 刻度条
   const clampedPercent = Math.min(98, Math.max(2, ((bmi - 15) / 23) * 100));
   const style = CATEGORY_STYLES[category] || CATEGORY_STYLES.NORMAL;
 
@@ -33,8 +33,8 @@ export function BmiGauge({ bmi, category }: BmiGaugeProps) {
     <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Body Mass Index (BMI)
+          <p className="text-xs font-semibold tracking-wider text-slate-500">
+            身体质量指数（BMI）
           </p>
           <div className="mt-1 flex items-baseline gap-2.5">
             <span className="text-4xl font-bold tracking-tight text-slate-900">
