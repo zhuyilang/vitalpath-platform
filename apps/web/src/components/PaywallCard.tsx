@@ -56,7 +56,10 @@ export function PaywallCard({
     }
   };
 
-  const curlSnippet = `curl -X POST "${API_BASE_URL}/api/v1/pay" \\
+  const resolvedBaseUrl =
+    API_BASE_URL ||
+    (typeof window !== 'undefined' ? window.location.origin : '');
+  const curlSnippet = `curl -X POST "${resolvedBaseUrl}/api/v1/pay" \\
   -H "Content-Type: application/json" \\
   -d '{"sessionId":"${sessionId}","planCode":"${selectedPlan}"}'`;
 
