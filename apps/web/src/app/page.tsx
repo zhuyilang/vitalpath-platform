@@ -62,7 +62,7 @@ export default function HomePage() {
               <Link
                 key={item.gender}
                 href={`/quiz?new=1&gender=${item.gender}`}
-                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left font-bold text-slate-900 shadow-sm transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:shadow-md"
+                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left font-bold text-slate-900 shadow-sm transition-colors transition-transform duration-150 hover:border-emerald-500 hover:bg-emerald-50/50 hover:shadow-md active:scale-[0.98]"
               >
                 <span>{item.label}</span>
                 <ArrowRight className="h-4 w-4 text-emerald-600 transition group-hover:translate-x-1" />

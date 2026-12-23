@@ -123,6 +123,12 @@ export class AssessmentService {
             anonymousToken: true,
             email: true,
             subscriptionStatus: true,
+            subscription: {
+              select: {
+                status: true,
+                expiresAt: true,
+              },
+            },
           },
         },
         stepAnswers: {
@@ -159,9 +165,16 @@ export class AssessmentService {
       (requiredDoneCount / REQUIRED_ASSESSMENT_STEPS.length) * 100,
     );
 
-    const subCtx = await this.subscriptionService.resolveBySessionId(
-      session.id,
-    );
+    const sub = session.user.subscription;
+    let effectiveSubStatus: SubscriptionStatus =
+      sub?.status ?? session.user.subscriptionStatus ?? SubscriptionStatus.FREE;
+    if (
+      effectiveSubStatus === SubscriptionStatus.ACTIVE &&
+      sub?.expiresAt &&
+      sub.expiresAt.getTime() <= Date.now()
+    ) {
+      effectiveSubStatus = SubscriptionStatus.EXPIRED;
+    }
 
     return {
       sessionId: session.id,
@@ -169,7 +182,7 @@ export class AssessmentService {
       anonymousToken: session.user.anonymousToken,
       email: session.user.email,
       status: session.status,
-      subscriptionStatus: subCtx.status,
+      subscriptionStatus: effectiveSubStatus,
       currentStep: session.currentStep,
       nextStep,
       completedSteps: orderedCompletedSteps,

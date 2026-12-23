@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, ShieldCheck, X } from 'lucide-react';
+import { memo, useEffect, useState } from 'react';
+import { CheckCircle2, Clock, Loader2, ShieldCheck, X } from 'lucide-react';
 import { PLAN_NAME_ZH } from '@/lib/i18n';
 import type { PaywallPlan } from '@/lib/types';
 
@@ -41,6 +41,64 @@ const DECORATIVE_QR_MATRIX = [
   '111111101001011010110',
 ];
 
+// 冻结静态二维码 SVG，避免倒计时导致每秒重绘 441 个 SVG 节点
+const DecorativeQrSvg = memo(function DecorativeQrSvg({
+  label,
+}: {
+  label: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 21 21"
+      className="h-full w-full"
+      shapeRendering="crispEdges"
+      aria-label={label}
+    >
+      <rect width="21" height="21" fill="#ffffff" />
+      {DECORATIVE_QR_MATRIX.map((row, r) =>
+        row.split('').map((cell, c) =>
+          cell === '1' ? (
+            <rect
+              key={`${r}-${c}`}
+              x={c}
+              y={r}
+              width="1"
+              height="1"
+              fill="#0f172a"
+            />
+          ) : null,
+        ),
+      )}
+    </svg>
+  );
+});
+
+// 独立倒计时组件，隔离每秒状态更新
+function CountdownBadge({ active }: { active: boolean }) {
+  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+
+  useEffect(() => {
+    if (!active) return;
+    setSecondsLeft(15 * 60);
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [active]);
+
+  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const secs = String(secondsLeft % 60).padStart(2, '0');
+
+  return (
+    <div className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-500 shadow-xs">
+      <Clock className="h-3.5 w-3.5 text-amber-500" />
+      <span>
+        有效时间 {mins}:{secs}
+      </span>
+    </div>
+  );
+}
+
 export function PaymentModal({
   open,
   plan,
@@ -50,27 +108,15 @@ export function PaymentModal({
   onConfirmPaid,
 }: PaymentModalProps) {
   const [channel, setChannel] = useState<PaymentChannel>('wechat');
-  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
-
-  useEffect(() => {
-    if (!open) return;
-    setSecondsLeft(15 * 60);
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [open]);
 
   if (!open) return null;
 
   const isWechat = channel === 'wechat';
   const priceDisplay = (plan.amountCents / 100).toFixed(2);
-  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const secs = String(secondsLeft % 60).padStart(2, '0');
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="收银台扫码支付"
@@ -96,7 +142,7 @@ export function PaymentModal({
             disabled={paying}
             onClick={onClose}
             aria-label="关闭支付弹窗"
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+            className="rounded-full p-1.5 text-slate-400 transition-colors transition-transform duration-150 hover:bg-slate-100 hover:text-slate-700 active:scale-90 disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
@@ -112,23 +158,19 @@ export function PaymentModal({
                 {priceDisplay}
               </p>
             </div>
-            <div className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-500 shadow-xs">
-              <Clock className="h-3.5 w-3.5 text-amber-500" />
-              <span>
-                有效时间 {mins}:{secs}
-              </span>
-            </div>
+            <CountdownBadge active={open} />
           </div>
 
           {/* 微信 / 支付宝切换 */}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button
               type="button"
+              disabled={paying}
               onClick={() => setChannel('wechat')}
-              className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-bold transition ${
+              className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-bold transition-colors transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 ${
                 isWechat
-                  ? 'border-[#07C160] bg-[#07C160]/10 text-[#059449]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  ? 'border-[#07C160] bg-[#07C160]/10 text-[#059449] shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#07C160] text-xs font-black text-white">
@@ -139,11 +181,12 @@ export function PaymentModal({
 
             <button
               type="button"
+              disabled={paying}
               onClick={() => setChannel('alipay')}
-              className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-bold transition ${
+              className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-bold transition-colors transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 ${
                 !isWechat
-                  ? 'border-[#1677FF] bg-[#1677FF]/10 text-[#0F5AD1]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  ? 'border-[#1677FF] bg-[#1677FF]/10 text-[#0F5AD1] shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1677FF] text-xs font-black text-white">
@@ -156,39 +199,20 @@ export function PaymentModal({
           {/* 二维码展示区 */}
           <div className="mt-5 flex flex-col items-center">
             <div
-              className={`relative rounded-3xl border-2 p-4 shadow-sm transition-colors ${
+              className={`relative rounded-3xl border-2 p-4 shadow-sm transition-colors duration-150 ${
                 isWechat
                   ? 'border-[#07C160]/40 bg-[#07C160]/[0.03]'
                   : 'border-[#1677FF]/40 bg-[#1677FF]/[0.03]'
               }`}
             >
               <div className="relative flex h-48 w-48 items-center justify-center rounded-2xl bg-white p-3 shadow-inner">
-                <svg
-                  viewBox="0 0 21 21"
-                  className="h-full w-full"
-                  shapeRendering="crispEdges"
-                  aria-label={isWechat ? '微信支付二维码' : '支付宝支付二维码'}
-                >
-                  <rect width="21" height="21" fill="#ffffff" />
-                  {DECORATIVE_QR_MATRIX.map((row, r) =>
-                    row.split('').map((cell, c) =>
-                      cell === '1' ? (
-                        <rect
-                          key={`${r}-${c}`}
-                          x={c}
-                          y={r}
-                          width="1"
-                          height="1"
-                          fill="#0f172a"
-                        />
-                      ) : null,
-                    ),
-                  )}
-                </svg>
+                <DecorativeQrSvg
+                  label={isWechat ? '微信支付二维码' : '支付宝支付二维码'}
+                />
 
                 {/* 居中品牌徽标 */}
                 <div
-                  className={`absolute flex h-10 w-10 items-center justify-center rounded-xl border-2 border-white text-sm font-black text-white shadow-md transition-colors ${
+                  className={`absolute flex h-10 w-10 items-center justify-center rounded-xl border-2 border-white text-sm font-black text-white shadow-md transition-colors duration-150 ${
                     isWechat ? 'bg-[#07C160]' : 'bg-[#1677FF]'
                   }`}
                 >
@@ -219,13 +243,17 @@ export function PaymentModal({
               type="button"
               disabled={paying}
               onClick={() => onConfirmPaid(channel)}
-              className={`flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-md transition disabled:opacity-60 ${
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-md transition-colors transition-transform duration-150 active:scale-[0.98] disabled:opacity-60 ${
                 isWechat
                   ? 'bg-[#07C160] hover:bg-[#06ad56]'
                   : 'bg-[#1677FF] hover:bg-[#0d66e8]'
               }`}
             >
-              <CheckCircle2 className="h-4 w-4" />
+              {paying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
               <span>
                 {paying
                   ? '正在核验支付状态并解锁...'
@@ -237,7 +265,7 @@ export function PaymentModal({
               type="button"
               disabled={paying}
               onClick={onClose}
-              className="w-full rounded-xl py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              className="w-full rounded-xl py-2 text-xs font-medium text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 active:scale-[0.98] disabled:opacity-40"
             >
               暂不支付，稍后再说
             </button>

@@ -91,8 +91,8 @@ export function ForecastChart({
       </div>
 
       <div
-        className={`h-64 w-full transition-all duration-500 ${
-          isLocked ? 'pointer-events-none select-none blur-[6px] opacity-65' : ''
+        className={`h-64 w-full ${
+          isLocked ? 'pointer-events-none select-none blur-[5px] opacity-60' : ''
         }`}
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -136,6 +136,8 @@ export function ForecastChart({
               stroke="#059669"
               strokeWidth={3}
               fill="url(#weightGradient)"
+              isAnimationActive={!isLocked}
+              animationDuration={400}
               activeDot={{ r: 6, fill: '#059669' }}
             />
           </AreaChart>
@@ -143,8 +145,8 @@ export function ForecastChart({
       </div>
 
       {isLocked && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/45 p-6 text-center backdrop-blur-[2px]">
-          <div className="max-w-sm rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-xl">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/55 p-6 text-center">
+          <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
               <Sparkles className="h-5 w-5" />
             </div>
@@ -158,7 +160,7 @@ export function ForecastChart({
               <button
                 type="button"
                 onClick={onUnlockClick}
-                className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors transition-transform duration-150 hover:bg-emerald-700 active:scale-[0.98]"
               >
                 立即解锁我的完整预测曲线
               </button>

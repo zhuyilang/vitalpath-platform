@@ -109,7 +109,7 @@ export default function ResultPage({
 
   return (
     <main className="min-h-screen bg-[#FAF9F6] pb-20">
-      <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur">
+      <header className="border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <Link
             href="/"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, Ruler, Scale } from 'lucide-react';
+import { ArrowRight, Loader2, Ruler, Scale } from 'lucide-react';
 import type { FitnessGoal } from '@/lib/types';
 
 interface BodyMetricsStepProps {
@@ -52,7 +52,7 @@ export function BodyMetricsStep({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const switchUnit = (nextUnit: 'metric' | 'imperial') => {
-    if (nextUnit === unit) return;
+    if (submitting || nextUnit === unit) return;
     if (nextUnit === 'imperial') {
       const totalInches = (Number(heightCm) || 168) / 2.54;
       setFeet(String(Math.floor(totalInches / 12)));
@@ -101,6 +101,7 @@ export function BodyMetricsStep({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setLocalError(null);
 
     if (
@@ -145,8 +146,9 @@ export function BodyMetricsStep({
         <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
           <button
             type="button"
+            disabled={submitting}
             onClick={() => switchUnit('metric')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 ${
               unit === 'metric'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -156,8 +158,9 @@ export function BodyMetricsStep({
           </button>
           <button
             type="button"
+            disabled={submitting}
             onClick={() => switchUnit('imperial')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 ${
               unit === 'imperial'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -179,9 +182,10 @@ export function BodyMetricsStep({
             max={100}
             step={1}
             required
+            disabled={submitting}
             value={age}
             onChange={(e) => setAge(e.target.value)}
-            className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none"
+            className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none disabled:opacity-60"
           />
         </label>
 
@@ -196,9 +200,10 @@ export function BodyMetricsStep({
               max={250}
               step="0.5"
               required
+              disabled={submitting}
               value={heightCm}
               onChange={(e) => setHeightCm(e.target.value)}
-              className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none"
+              className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none disabled:opacity-60"
             />
           </label>
         ) : (
@@ -212,9 +217,10 @@ export function BodyMetricsStep({
                 min={3}
                 max={8}
                 required
+                disabled={submitting}
                 value={feet}
                 onChange={(e) => setFeet(e.target.value)}
-                className="w-16 text-2xl font-bold text-slate-900 outline-none"
+                className="w-16 text-2xl font-bold text-slate-900 outline-none disabled:opacity-60"
               />
               <span className="text-sm text-slate-400">ft</span>
               <input
@@ -222,9 +228,10 @@ export function BodyMetricsStep({
                 min={0}
                 max={11}
                 required
+                disabled={submitting}
                 value={inches}
                 onChange={(e) => setInches(e.target.value)}
-                className="w-16 text-2xl font-bold text-slate-900 outline-none"
+                className="w-16 text-2xl font-bold text-slate-900 outline-none disabled:opacity-60"
               />
               <span className="text-sm text-slate-400">in</span>
             </div>
@@ -240,13 +247,14 @@ export function BodyMetricsStep({
             type="number"
             step="0.5"
             required
+            disabled={submitting}
             value={unit === 'metric' ? weightKg : weightLbs}
             onChange={(e) =>
               unit === 'metric'
                 ? setWeightKg(e.target.value)
                 : setWeightLbs(e.target.value)
             }
-            className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none"
+            className="mt-1.5 w-full text-2xl font-bold text-slate-900 outline-none disabled:opacity-60"
           />
         </label>
 
@@ -259,13 +267,14 @@ export function BodyMetricsStep({
             type="number"
             step="0.5"
             required
+            disabled={submitting}
             value={unit === 'metric' ? targetWeightKg : targetLbs}
             onChange={(e) =>
               unit === 'metric'
                 ? setTargetWeightKg(e.target.value)
                 : setTargetLbs(e.target.value)
             }
-            className="mt-1.5 w-full bg-transparent text-2xl font-bold text-emerald-950 outline-none"
+            className="mt-1.5 w-full bg-transparent text-2xl font-bold text-emerald-950 outline-none disabled:opacity-60"
           />
         </label>
       </div>
@@ -286,10 +295,19 @@ export function BodyMetricsStep({
       <button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition-colors transition-transform duration-150 hover:bg-slate-800 active:scale-[0.98] disabled:bg-slate-400 disabled:opacity-80"
       >
-        <span>{submitting ? '正在保存身体数据...' : '保存并继续'}</span>
-        <ArrowRight className="h-4 w-4" />
+        {submitting ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>正在保存并进入下一步...</span>
+          </>
+        ) : (
+          <>
+            <span>保存并继续</span>
+            <ArrowRight className="h-4 w-4" />
+          </>
+        )}
       </button>
     </form>
   );

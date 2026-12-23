@@ -113,7 +113,7 @@ export function PaywallCard({
                 key={plan.code}
                 type="button"
                 onClick={() => setSelectedPlan(plan.code)}
-                className={`relative rounded-2xl border p-4 text-left transition ${
+                className={`relative rounded-2xl border p-4 text-left transition-colors transition-transform duration-150 active:scale-[0.98] ${
                   isSelected
                     ? 'border-emerald-400 bg-emerald-500/15 ring-2 ring-emerald-400/50'
                     : 'border-white/15 bg-white/5 hover:border-white/30'
@@ -150,7 +150,7 @@ export function PaywallCard({
             type="button"
             disabled={paying}
             onClick={handleOpenPayment}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition-colors transition-transform duration-150 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-60"
           >
             <CreditCard className="h-4 w-4" />
             <span>立即开通 Pro，解锁完整专属方案</span>
