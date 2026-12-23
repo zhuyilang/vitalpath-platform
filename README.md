@@ -8,19 +8,18 @@
 
 ## 一、线上演示与快速验证入口
 
-> 部署上线后，请将下方占位 URL 替换为你的 Vercel（前端）与 Render/Railway（后端）公网地址：
-
-- **前端完整漏斗演示（Vercel）**：`<https://your-vitalpath-web.vercel.app>`
-- **后端 API 基础地址（Render / Railway）**：`<https://your-vitalpath-api.onrender.com>`
-- **交互式 OpenAPI / Swagger 文档**：`<https://your-vitalpath-api.onrender.com/api/docs>`
+- **公网完整漏斗演示（Netlify + Supabase PostgreSQL）**：https://vitalpath-platform-web.netlify.app
+- **后端 API 基础地址（NestJS Serverless 同源挂载）**：https://vitalpath-platform-web.netlify.app
+- **交互式 OpenAPI / Swagger 文档**：https://vitalpath-platform-web.netlify.app/api/docs
+- **服务与 Supabase 数据库探活**：https://vitalpath-platform-web.netlify.app/api/v1/health
 - **GitHub Actions CI 状态**：[![VitalPath CI](https://github.com/zhuyilang/vitalpath-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/zhuyilang/vitalpath-platform/actions/workflows/ci.yml)
 
-### 预置对比测试 Session（执行 `pnpm db:seed` 自动幂等写入）
+### 预置对比测试 Session（已自动写入线上 Supabase PostgreSQL）
 
-| 状态 | `sessionId` | 说明 | 前端直达路径 |
+| 状态 | `sessionId` | 说明 | 线上直达链接 |
 | :--- | :--- | :--- | :--- |
-| **已支付会员（ACTIVE）** | `demo-paid-session-001` | 返回完整预测曲线 `forecastCurve`、精确 `targetDate`、BMR/TDEE、宏量营养与周计划 | `/result/demo-paid-session-001` |
-| **未支付用户（FREE）** | `demo-free-session-001` | 仅返回脱敏 BMI 与近似热量区间，严格剔除受保护字段，返回 `paywall` 提示；可在页面或用 cURL 触发 `/pay` 实时解锁 | `/result/demo-free-session-001` |
+| **已支付会员（ACTIVE）** | `demo-paid-session-001` | 返回完整预测曲线 `forecastCurve`、精确 `targetDate`、BMR/TDEE、宏量营养与周计划 | https://vitalpath-platform-web.netlify.app/result/demo-paid-session-001 |
+| **未支付用户（FREE）** | `demo-free-session-001` | 仅返回脱敏 BMI 与近似热量区间，严格剔除受保护字段，返回 `paywall` 提示；可在页面或用 cURL 触发 `/pay` 实时解锁 | https://vitalpath-platform-web.netlify.app/result/demo-free-session-001 |
 
 ---
 
@@ -194,7 +193,8 @@ erDiagram
 Postman 集合文件位于：[docs/postman_collection.json](./docs/postman_collection.json)。
 
 ```bash
-BASE_URL="http://localhost:4000"
+# 线上公网地址（本地调试可改为 http://localhost:4000）
+BASE_URL="https://vitalpath-platform-web.netlify.app"
 
 # 1. 创建会话
 SESSION_ID=$(curl -s -X POST "$BASE_URL/api/v1/assessments/sessions" \
@@ -307,9 +307,9 @@ pnpm dev
 
 ---
 
-## 八、快速公网部署指南（5 分钟上线）
+## 八、线上部署架构（已部署上线）
 
-1. 将本仓库推送至 GitHub（推送后 GitHub Actions 将自动运行 PostgreSQL 16 迁移与 43 条测试）。
-2. **部署后端（Render）**：登录 Render -> `New Blueprint` -> 选择本仓库，自动读取根目录 `render.yaml` 创建免费 PostgreSQL + NestJS API 服务；首次部署完成后在 Render Shell 执行一次 `pnpm --filter @vitalpath/api db:seed` 写入预置对比 Session。
-3. **部署前端（Vercel）**：登录 Vercel -> 导入本仓库 -> Root Directory 设为 `apps/web` -> 添加环境变量 `NEXT_PUBLIC_API_BASE_URL=https://<你的Render后端域名>` -> 点击 Deploy。
-4. 将线上 URL 填入本 README 第一节即可提交。
+- **数据库**：Supabase PostgreSQL 16（Singapore `ap-southeast-1`，通过 Prisma Migrations 自动维护表结构与外键约束）。
+- **应用层**：Netlify 全栈部署（Next.js 15 App Router + NestJS Serverless Function via `netlify.toml`，同源挂载 `/api/*` 与 `/pay`，零 CORS 摩擦、自动 HTTPS）。
+- **持续集成**：GitHub Actions（`.github/workflows/ci.yml`）在每次 push 自动拉起 PostgreSQL 16 容器，执行迁移、种子、类型检查、43 条单元与集成测试及前后端生产构建。
+- **容器化备选**：仓库同时保留 `apps/api/Dockerfile`、`docker-compose.yml` 与 `render.yaml`，支持任意容器平台独立部署。
