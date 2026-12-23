@@ -1,0 +1,150 @@
+{
+  "info": {
+    "name": "VitalPath Health Assessment API",
+    "_postman_id": "vitalpath-challenge-collection-v1",
+    "description": "End-to-end replayable API collection for the VitalPath Health Assessment Funnel, Server-side Calculation, Subscription Redaction, and Simulated /pay Callback.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "sessionId", "value": "" },
+    { "key": "anonymousToken", "value": "anon_postman_demo_001" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health"
+      }
+    },
+    {
+      "name": "2. Create or Resume Session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.data && json.data.sessionId) {",
+              "  pm.collectionVariables.set('sessionId', json.data.sessionId);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anonymousToken\": \"{{anonymousToken}}\",\n  \"resumeLatest\": true,\n  \"extraMetadata\": { \"flow\": \"2117\" }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/assessments/sessions"
+      }
+    },
+    {
+      "name": "3. Save Step 1 — Gender",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payload\": { \"gender\": \"FEMALE\" }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/steps/gender"
+      }
+    },
+    {
+      "name": "4. Save Step 2 — Goal",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payload\": { \"goal\": \"LOSE_WEIGHT\" }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/steps/goal"
+      }
+    },
+    {
+      "name": "5. Save Step 3 — Body Metrics",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payload\": {\n    \"age\": 28,\n    \"heightCm\": 165,\n    \"weightKg\": 68,\n    \"targetWeightKg\": 58,\n    \"preferredUnit\": \"metric\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/steps/body_metrics"
+      }
+    },
+    {
+      "name": "6. Save Step 4 — Exercise Frequency",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payload\": { \"exerciseFrequency\": \"MODERATE\" }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/steps/exercise_frequency"
+      }
+    },
+    {
+      "name": "7. Recover Saved Progress",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}"
+      }
+    },
+    {
+      "name": "8. Calculate Assessment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/calculate"
+      }
+    },
+    {
+      "name": "9. Get Result (FREE — Redacted)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/result"
+      }
+    },
+    {
+      "name": "10. Simulate Payment Callback (/api/v1/pay)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"planCode\": \"quarterly_pro\",\n  \"idempotencyKey\": \"postman_pay_{{sessionId}}\",\n  \"email\": \"reviewer@arkon-tech.com\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/pay"
+      }
+    },
+    {
+      "name": "11. Get Result (ACTIVE — Full Unlocked)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/{{sessionId}}/result"
+      }
+    },
+    {
+      "name": "12. Compare Seeded FREE Session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/demo-free-session-001/result"
+      }
+    },
+    {
+      "name": "13. Compare Seeded PAID Session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/assessments/sessions/demo-paid-session-001/result"
+      }
+    }
+  ]
+}

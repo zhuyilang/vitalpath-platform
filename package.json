@@ -1,0 +1,27 @@
+{
+  "name": "vitalpath-health-assessment",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VitalPath Health Assessment & Subscription Platform — Full-Stack Challenge (NestJS + Next.js + Prisma + PostgreSQL + Vitest)",
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @vitalpath/api --filter @vitalpath/web dev",
+    "dev:api": "pnpm --filter @vitalpath/api dev",
+    "dev:web": "pnpm --filter @vitalpath/web dev",
+    "build": "pnpm --filter @vitalpath/api build && pnpm --filter @vitalpath/web build",
+    "build:api": "pnpm --filter @vitalpath/api build",
+    "build:web": "pnpm --filter @vitalpath/web build",
+    "test": "pnpm --filter @vitalpath/api test",
+    "test:unit": "pnpm --filter @vitalpath/api test:unit",
+    "test:integration": "pnpm --filter @vitalpath/api test:integration",
+    "test:coverage": "pnpm --filter @vitalpath/api test:coverage",
+    "db:generate": "pnpm --filter @vitalpath/api db:generate",
+    "db:migrate": "pnpm --filter @vitalpath/api db:migrate",
+    "db:migrate:deploy": "pnpm --filter @vitalpath/api db:migrate:deploy",
+    "db:seed": "pnpm --filter @vitalpath/api db:seed",
+    "typecheck": "pnpm --filter @vitalpath/api typecheck && pnpm --filter @vitalpath/web typecheck"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

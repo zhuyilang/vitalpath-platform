@@ -1,0 +1,70 @@
+name: VitalPath CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-and-frontend:
+    name: Build, Migrate & Test (PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vitalpath_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vitalpath_test?schema=public
+      USE_EXTERNAL_TEST_DB: "true"
+      CHECKPOINT_DISABLE: "1"
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @vitalpath/api db:generate
+
+      - name: Apply PostgreSQL migrations
+        run: pnpm --filter @vitalpath/api db:migrate:deploy
+
+      - name: Verify deterministic demo seed
+        run: pnpm --filter @vitalpath/api db:seed
+
+      - name: Typecheck API & Web
+        run: pnpm typecheck
+
+      - name: Run Vitest unit & real-PostgreSQL integration tests
+        run: pnpm test
+
+      - name: Build NestJS API
+        run: pnpm build:api
+
+      - name: Build Next.js Web
+        run: pnpm build:web

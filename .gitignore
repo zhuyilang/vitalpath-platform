@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+dist/
+.next/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+.pglite-data/
+apps/api/.pglite-data/
+*.docx
+docs/ARCHITECTURE_AND_STUDY_GUIDE.md
